@@ -222,14 +222,14 @@ function testImageGates() {
 }
 
 function testFloorHeuristic() {
-  const clearPath = createSolidCanvas("#808080", 160, 120);
+  const uniformFloor = createSolidCanvas("#808080", 160, 120);
   const obstacle = createSolidCanvas("#808080", 160, 120);
   const context = obstacle.getContext("2d");
   for (let y = 70; y < 112; y += 3) {
     context.fillStyle = ((y - 70) / 3) % 2 ? "#FFFFFF" : "#000000";
     context.fillRect(24, y, 112, 3);
   }
-  assert(floorHeuristic(clearPath) === "unsure", "Uniform path was classified as an edge.");
+  assert(floorHeuristic(uniformFloor) === "unsure", "Uniform floor image was classified as an edge.");
   assert(floorHeuristic(obstacle) === "edge", "Lower-center obstacle was not detected.");
 }
 
@@ -257,6 +257,11 @@ async function testExpiredStrip(data) {
 
 async function testStripRejections(data) {
   const valid = "PARACETAMOL 500 mg EXP.MAR.2029";
+  const matchText = (text) => judgeStrip(
+    [ocrFrame(text), ocrFrame(text), ocrFrame(text)],
+    data.medicines,
+    new Date()
+  );
   const noExpiry = judgeStrip(
     [ocrFrame("PARACETAMOL 500 mg MFG.APR.2026")],
     data.medicines,
@@ -275,11 +280,29 @@ async function testStripRejections(data) {
   const lowConfidence = ocrFrame(valid);
   lowConfidence.conf = Array.from(valid, (character) => /\d/.test(character) ? 50 : 99);
   const low = judgeStrip([lowConfidence], data.medicines, new Date());
+  const falseAliasMatches = [
+    ["COMPANY 40 mg EXP.MAR.2029", "company"],
+    ["EXPAND 40 mg EXP.MAR.2029", "expand"],
+    ["MOXIE 500 mg EXP.MAR.2029", "moxie"],
+    ["DOLOMITE 500 mg EXP.MAR.2029", "dolomite"]
+  ];
+  const pan = matchText("PAN 40 mg EXP.MAR.2029");
+  const panD = matchText("PAN-D 40 mg EXP.MAR.2029");
+  const aze = matchText("AZEE 250 mg EXP.MAR.2029");
 
   assert(noExpiry.status === "strip_noexpiry", "Missing expiry was not rejected.");
   assert(unknown.status === "strip_unknown", "Unknown medicine was not rejected.");
   assert(disagreement.status === "strip_disagree", "Disagreeing frames were not rejected.");
   assert(low.status === "strip_lowconf", "Low-confidence digits were not rejected.");
+  for (const [text, word] of falseAliasMatches) {
+    assert(matchText(text).status === "strip_unknown",
+      `Short medicine alias matched inside the common word "${word}".`);
+  }
+  assert(pan.status === "strip_result" && pan.medicine.id === "pantoprazole"
+    && panD.status === "strip_result" && panD.medicine.id === "pantoprazole",
+  "Pantoprazole short aliases failed to match as whole tokens.");
+  assert(aze.status === "strip_result" && aze.medicine.id === "azithromycin",
+    "The Azee short alias failed to match as a whole token.");
 }
 
 async function testOcrUnavailable(data) {
@@ -301,6 +324,13 @@ function testLocalizedStrings(strings) {
       assert(typeof value !== "string" || !bannedWords.test(value),
         `Banned visual wording found in ${lang} strings.`);
     }
+    const floorLines = strings[lang].strings;
+    assert(floorLines.floor_edge === "Possible edge or step ahead. Probe with cane."
+      && floorLines.floor_unsure === "Cannot confirm. Probe with cane.",
+    `A floor result used wording outside the approved lines in ${lang}.`);
+    assert(!Object.prototype.hasOwnProperty.call(floorLines, "floor_clear")
+      && !Object.prototype.hasOwnProperty.call(floorLines, "floor_blocked"),
+    `A retired floor result remains in ${lang}.`);
   }
 }
 

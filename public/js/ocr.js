@@ -134,6 +134,17 @@ function medicineNames(medicine) {
   ];
 }
 
+function matchesMedicineName(text, name) {
+  const letters = name.toLowerCase().replace(/[^a-z]/g, "");
+  if (!letters) return false;
+  if (letters.length >= 5) return text.replace(/[^a-z]/g, "").includes(letters);
+
+  const tokenPattern = [...name.toLowerCase()]
+    .filter((character) => /[a-z]/.test(character))
+    .join("[^a-z]*");
+  return new RegExp(`(^|[^a-z])${tokenPattern}(?=$|[^a-z])`).test(text);
+}
+
 function allowedStrengths(medicine) {
   return medicine.strengths.map((strength) => (
     typeof strength === "number"
@@ -176,11 +187,9 @@ function expiryDate(text, confidence) {
 
 function extractFrame(frame, table) {
   const normalized = normalizedText(frame);
-  const nameText = normalized.text.replace(/[^a-z]/g, "");
   const medicines = table.filter((medicine) => (
     medicineNames(medicine).some((name) => {
-      const alias = name.toLowerCase().replace(/[^a-z]/g, "");
-      return alias && nameText.includes(alias);
+      return matchesMedicineName(normalized.text, name);
     })
   ));
   if (medicines.length !== 1) return null;

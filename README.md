@@ -11,8 +11,8 @@
 Medicine packaging and everyday obstacles can be difficult to inspect without sight. NetraSatya offers voice-driven checks for medicine-strip text and a simple floor-obstacle heuristic. It is designed to fail closed: when image quality, OCR, medicine identity, dosage strength, expiry, or frames are uncertain, the response is **“Cannot confirm”** rather than a confident guess.
 
 - A match is a text-reading result, not a recommendation to take a medicine or a verification of its authenticity.
-- It does not claim that a path is safe or clear. The floor check is a limited image heuristic, not a navigation system.
-- Voice-first prompts avoid relying on visual-only instructions. The interface targets WCAG AAA contrast and TalkBack-friendly control ergonomics; it is not a formal WCAG conformance certification.
+- The floor check reports only limited edge/step patterns; it cannot establish route conditions or replace a mobility aid.
+- Voice-first prompts avoid relying on visual-only instructions. The interface uses a high-contrast design, 7:1 target, and TalkBack-friendly controls; this is not a formal conformance certification.
 - Image analysis and daily history run in the browser. The log is local to that browser and device.
 
 ## Architecture and pipeline
@@ -36,11 +36,11 @@ For strip checks, the browser captures three frames and evaluates their optical 
 
 Speech recognition uses the browser Web Speech API; outputs use browser speech synthesis, Web Audio earcons, and vibration where supported. The strip catalog contains ten rotating sample medicines: Paracetamol, Azithromycin, Amoxicillin, Cetirizine, Pantoprazole, Ibuprofen, Metformin, Atorvastatin, Amlodipine, and Aspirin. Three additional legacy entries remain for regression coverage; they are not part of the ten-medicine sample rotation.
 
-English, Hindi, and Tamil UI and speech locales are supported (`en-IN`, `hi-IN`, and `ta-IN`). Browser voice availability and camera, audio, and vibration permissions vary by device.
+English, Hindi, and Tamil UI and speech locales are supported (`en-IN`, `hi-IN`, and `ta-IN`). The medicine catalog is draft data and has not been reviewed by a pharmacist. The Hindi and Tamil lines are drafts and have not been reviewed by native speakers. Browser voice availability and camera, audio, and vibration permissions vary by device.
 
 ## Wispr Flow integration and real vs. stand-in
 
-The interface includes an optional bring-your-own-key (BYOK) Wispr key field and the code has an adapter placeholder, but the current recognition path selects the browser's Chrome/Web Speech adapter. The Wispr adapter is not configured, the key field does not activate a Wispr service, and no Wispr API request or backend exists. Do not enter a production secret in the public demo. See [REAL_VS_STANDIN.md](./REAL_VS_STANDIN.md) for the full implementation boundary.
+**Wispr Flow is NOT integrated.** Chrome/Web Speech is used for speech input, and the Wispr adapter is a stub. The optional key field does not activate a Wispr service; there is no Wispr API request or backend. Do not enter a production secret in the public demo. See [REAL_VS_STANDIN.md](./REAL_VS_STANDIN.md) for the full implementation boundary.
 
 ## Run locally and verify
 

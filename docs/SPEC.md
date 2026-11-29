@@ -640,3 +640,13 @@ R32 Semantic Verdict States, Speech Rate Control & Visible Confirmed Dose Log.
 
 (d) Visible Confirmed Dose Log (`#dose-log-card` / `#dose-log` / `#btn-clear-log`):
     - Add a clean glass-slate card below the primary actions showing `"TODAY'S CONFIRMED DOSES"` (`#dose-log`, `aria-live="polite"`) populated from the existing `localStorage` confirmation history (showing time, medicine name/strength, and expiry date, or `"No doses confirmed yet today"` when empty) plus a compact `#btn-clear-log` button that clears today's log and announces confirmation.
+
+R33 Prompt 10 Safety Wording and Checks Terminology. These rules override conflicting floor-output and R32 wording above.
+
+(a) Floor outcomes may use only these exact lines in every language: `"Possible edge or step ahead. Probe with cane."` and `"Cannot confirm. Probe with cane."` `floor_clear` and `floor_blocked` are retired floor-result strings. Do not say or imply that a floor or path is clear or safe.
+
+(b) R32(b)'s verdict colour hook keyed on `"clear path"` is withdrawn. A floor result must not produce the confirmed verdict.
+
+(c) R32(d)'s visible log terminology uses `"checks"`, not `"doses"`: title `"TODAY'S CONFIRMED CHECKS"` and empty state `"No checks recorded yet today"`.
+
+(d) Medicine aliases shorter than five letters must match complete OCR tokens, not substrings within other words. Punctuation inside a catalog alias is normalized consistently so aliases such as `"pan-d"` remain matchable. This rule does not authorize changing catalog entries.

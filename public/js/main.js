@@ -110,11 +110,10 @@ const uncertainKeys = new Set([
   "speech_unsupported"
 ]);
 
-const dangerNoticeKeys = new Set(["floor_edge", "floor_blocked", "strip_expired"]);
+const dangerNoticeKeys = new Set(["floor_edge", "strip_expired"]);
 const confirmedNoticeKeys = new Set([
   "strip_result",
   "strip_result_tpl",
-  "floor_clear",
   "confirmed_logged",
   "confirm_logged"
 ]);
@@ -148,7 +147,7 @@ function noticeVerdict(text, key = "") {
   }
   if (confirmedNoticeKeys.has(key)
     || matchesTranslatedNotice(text, confirmedNoticeKeys)
-    || /\b(valid|verified|confirmed|logged for today|no edge detected|clear path|checked today)\b|आज के लिए दर्ज|आगे कोई किनारा नहीं मिला|இன்றுக்காக பதிவு|முன்னால் ஓரம் எதுவும் கண்டறியப்படவில்லை/i.test(text)) {
+    || /\b(valid|verified|confirmed|logged for today|checked today)\b|आज के लिए दर्ज|இன்றுக்காக பதிவு/i.test(text)) {
     return "confirmed";
   }
   return "";
