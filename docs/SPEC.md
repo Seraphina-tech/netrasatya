@@ -1,24 +1,30 @@
-NetraSatya Build Contract (docs/SPEC.md, v1)
+# NetraSatya Build Contract (docs/SPEC.md, v1)
 
-How to use this file. It is the single source of truth. The agent must not invent behaviour, names, numbers, strings, files, libraries or settings that are not written here. If this file is silent, ambiguous or contradicts itself, the agent STOPS and asks. [A#] = proposed by the assistant, awaiting owner approval. Build it as written unless the owner changes it. [NEW] = an addition beyond the submitted Round 1 prompt.
+**How to use this file.** It is the single source of truth. The agent must not invent behaviour, names, numbers, strings, files, libraries or settings that are not written here. If this file is silent, ambiguous or contradicts itself, the agent STOPS and asks.
+`[A#]` = proposed by the assistant, awaiting owner approval. Build it as written unless the owner changes it.
+`[NEW]` = an addition beyond the submitted Round 1 prompt.
 
-1. Scope
+## 1. Scope
 
-In: Floor check and Medicine-strip read, by voice or typed text. Confirm and log. Languages English, Hindi, Tamil. A self-test panel. Runs via docker compose up.
+**In:** Floor check and Medicine-strip read, by voice or typed text. Confirm and log. Languages English, Hindi, Tamil. A self-test panel. Runs via `docker compose up`.
 
-Out (do not build, do not suggest): payments, currency reading, bus boards, accounts, login, backend, any LLM, any language beyond en/hi/ta (later; strings.json is keyed by language code so more can be added), time-of-day filter for DID_I_CHECK, real Wispr streaming (stub only), service worker/PWA, analytics.
+**Out (do not build, do not suggest):** payments, currency reading, bus boards, accounts, login, backend, any LLM, any language beyond en/hi/ta (later; `strings.json` is keyed by language code so more can be added), time-of-day filter for DID_I_CHECK, real Wispr streaming (stub only), service worker/PWA, analytics.
 
-2. Decisions already made by the owner
-D1 Team of 3; the owner builds the prototype.
-D2 VS Code with GitHub Copilot agent mode. Backup: Antigravity. Progress must always be resumable from this file plus PROGRESS.md.
-D3 Demo strips: the generated sample strip is the guaranteed path; real strips the team buys are added later (see section 18).
-D4 Demo commands in English. Hindi and Tamil replies supported. Hindi is the language shown on camera.
-D5 Phone testing on Vercel (static deploy from GitHub).
-D6 No Wispr key. Stub plus on-screen text "Wispr key not set, using Chrome speech".
-D7 Tesseract.js 5.1.1 loaded from cdn.jsdelivr.net (not bundled).
-D8 Cut order if time runs short: 1 visual polish, 2 dosing codes, 3 Hindi/Tamil on non-core lines, 4 log and DID_I_CHECK. NEVER cut: Docker start, voice flow, "Cannot confirm", floor check, strip read.
-D9 Target submit: Monday 30 Nov 18:00. Hard deadline 23:59.
-3. Repository layout (exact)
+## 2. Decisions already made by the owner
+
+- D1 Team of 3; the owner builds the prototype.
+- D2 VS Code with GitHub Copilot agent mode. Backup: Antigravity. Progress must always be resumable from this file plus PROGRESS.md.
+- D3 Demo strips: the generated sample strip is the guaranteed path; real strips the team buys are added later (see section 18).
+- D4 Demo commands in English. Hindi and Tamil replies supported. Hindi is the language shown on camera.
+- D5 Phone testing on Vercel (static deploy from GitHub).
+- D6 No Wispr key. Stub plus on-screen text "Wispr key not set, using Chrome speech".
+- D7 Tesseract.js 5.1.1 loaded from cdn.jsdelivr.net (not bundled).
+- D8 Cut order if time runs short: 1 visual polish, 2 dosing codes, 3 Hindi/Tamil on non-core lines, 4 log and DID_I_CHECK. NEVER cut: Docker start, voice flow, "Cannot confirm", floor check, strip read.
+- D9 Target submit: Monday 30 Nov 18:00. Hard deadline 23:59.
+
+## 3. Repository layout (exact)
+
+```
 docker-compose.yml
 .gitignore            (.env, node_modules/, .DS_Store, *.log)
 .env.example          (one comment line: "No environment variables are used.")
@@ -41,10 +47,11 @@ public/js/output.js
 public/js/log.js
 public/js/selftest.js
 public/js/main.js
+```
 
-docker-compose.yml, exactly:
+`docker-compose.yml`, exactly:
 
-yaml
+```yaml
 services:
   web:
     image: nginx:alpine
@@ -52,14 +59,15 @@ services:
       - "3000:80"
     volumes:
       - ./public:/usr/share/nginx/html:ro
+```
 
-Rules: no build step, no npm, no bundler. ES modules loaded with <script type="module" src="js/main.js">. The main screen must render before any permission prompt. Camera and microphone are requested only when first needed. System font stack only (no web fonts). No external requests except Tesseract.js 5.1.1 from cdn.jsdelivr.net and whatever that library loads by default for itself.
+Rules: no build step, no npm, no bundler. ES modules loaded with `<script type="module" src="js/main.js">`. The main screen must render before any permission prompt. Camera and microphone are requested only when first needed. System font stack only (no web fonts). No external requests except Tesseract.js 5.1.1 from cdn.jsdelivr.net and whatever that library loads by default for itself.
 
-4. Constants (public/js/config.js, exact names)
+## 4. Constants (public/js/config.js, exact names)
 
 No threshold may appear inline anywhere else. Values marked (T) are starting points to be tuned on a real phone at Checkpoint C.
 
-js
+```js
 export const CONFIG = {
   wakeDoubleSpaceMs: 600,
   noSpeechTimeoutMs: 8000,
@@ -87,183 +95,215 @@ export const CONFIG = {
   buzzHz: 220, buzzMs: 400, uncertainPulses: [100,100,100,100,100],
   maxLogSpoken: 3
 };
-5. States and transitions
+```
 
-States (exact, uppercase): IDLE, LISTENING, PARSING, CAPTURING, GATING, SPEAKING.
+## 5. States and transitions
 
-From	Trigger	Action	To
-IDLE	wake	beep + vibrate; start speech adapter	LISTENING
-IDLE	Floor / Strip / Repeat button	same as that intent, confidence = 1	per intent
-LISTENING	any result (interim or final)	reset silence timer	LISTENING
-LISTENING	silence commit	stop adapter	PARSING
-LISTENING	no result within noSpeechTimeoutMs after wake	count one failure	see 6.4
-LISTENING (confirm window open)	confirmWindowMs elapsed	close window, say nothing	IDLE
-PARSING	intent resolved	table in section 7.5	SPEAKING / CAPTURING / LISTENING
-CAPTURING	3 frames ready (or upload)	close camera (unless torch hold, 9.3)	GATING
-GATING	a gate fails	speak that gate's line	SPEAKING then IDLE
-GATING	all gates pass	analyse (sections 9, 10)	SPEAKING
-SPEAKING	speech ends	go to the next state given by the caller	IDLE or LISTENING
-SPEAKING	wake tapped	cancel speech [A1]	LISTENING
-any	CANCEL intent	cancel speech, close camera, close confirm window, speak stopped	IDLE
+States (exact, uppercase): `IDLE, LISTENING, PARSING, CAPTURING, GATING, SPEAKING`.
 
-Wake while LISTENING, PARSING, CAPTURING or GATING is ignored. The microphone is muted (adapter stopped) during SPEAKING and restarted only if next is LISTENING.
+| From | Trigger | Action | To |
+|---|---|---|---|
+| IDLE | wake | beep + vibrate; start speech adapter | LISTENING |
+| IDLE | Floor / Strip / Repeat button | same as that intent, confidence = 1 | per intent |
+| LISTENING | any result (interim or final) | reset silence timer | LISTENING |
+| LISTENING | silence commit | stop adapter | PARSING |
+| LISTENING | no result within noSpeechTimeoutMs after wake | count one failure | see 6.4 |
+| LISTENING (confirm window open) | confirmWindowMs elapsed | close window, say nothing | IDLE |
+| PARSING | intent resolved | table in section 7.5 | SPEAKING / CAPTURING / LISTENING |
+| CAPTURING | 3 frames ready (or upload) | close camera (unless torch hold, 9.3) | GATING |
+| GATING | a gate fails | speak that gate's line | SPEAKING then IDLE |
+| GATING | all gates pass | analyse (sections 9, 10) | SPEAKING |
+| SPEAKING | speech ends | go to the `next` state given by the caller | IDLE or LISTENING |
+| SPEAKING | wake tapped | cancel speech [A1] | LISTENING |
+| any | CANCEL intent | cancel speech, close camera, close confirm window, speak `stopped` | IDLE |
 
-6. Input
-Wake (any of): click/tap on #wake (TalkBack double-tap activation arrives as a click); Space pressed twice within wakeDoubleSpaceMs while focus is not in #typed (ignore event.repeat). Volume Down is NOT possible in a web page: the button is the stand-in. On first wake, unlock audio (AudioContext.resume()) inside the same user gesture.
-Speech adapter: input.js exposes one adapter interface { name, start(lang, handlers), stop() } with two implementations: chrome (Web Speech API, continuous = true, interimResults = true) and wispr (stub: start() immediately reports "not configured"). The default is chrome. A small optional field lets the user paste a Wispr client key at runtime (memory only; never stored, logged or committed). Without it show "Wispr key not set, using Chrome speech". If the browser has no speech recognition, show "Speech not supported in this browser. Use the typed box." [NEW] and rely on #typed.
-Recognition language: en-IN, hi-IN or ta-IN matching the current language. Default en.
-Confidence rules: the final result's top alternative confidence c. c == 0 means unknown: accept it for every intent EXCEPT CONFIRM. 0 < c < minConfidence: act on nothing, treat as a failure. Typed text counts as confidence 1. An empty transcript is a failure. Failure handling: the first failure speaks speech_fail then returns to LISTENING; the second consecutive failure speaks speech_fail, returns to IDLE, and highlights and focuses #btn-floor (the three buttons are always visible) [A3]. Any understood intent resets the failure count.
-Silence commit: after every result reset a timer; commit after silenceCommitMs, or silenceCommitCueMs if the last word of the latest transcript is a cue word. Initial no-speech timeout: noSpeechTimeoutMs after wake counts as a failure [A4].
-Typed box: #typed + #send. Submitting runs the same pipeline as a final transcript with confidence 1. This is the only way to CONFIRM when confidence is unknown.
-7. Intents
-7.1 Keywords (exact; no synonyms may be added)
-Intent	Keywords
-CHECK_FLOOR	floor, फर्श, தரை
-READ_STRIP	strip, tablet, दवा, மாத்திரை
-CONFIRM	confirm, haan, हाँ, ஆம்
-CANCEL	stop, band karo, बंद करो, நிறுத்து
-REPEAT	repeat, dobara
-HELP	help, madad
-DID_I_CHECK	"did i check"
-LANG_HI	hindi, हिंदी, हिन्दी
-LANG_TA	tamil, தமிழ்
-LANG_EN	english, अंग्रेज़ी, अंग्रेजी, ஆங்கிலம்
-Cue words	nahi, नहीं, wait, ruko, illai, இல்லை
-7.2 Matching
+Wake while LISTENING, PARSING, CAPTURING or GATING is ignored. The microphone is muted (adapter stopped) during SPEAKING and restarted only if `next` is LISTENING.
 
+## 6. Input
+
+1. **Wake (any of):** click/tap on `#wake` (TalkBack double-tap activation arrives as a click); Space pressed twice within `wakeDoubleSpaceMs` while focus is not in `#typed` (ignore `event.repeat`). Volume Down is NOT possible in a web page: the button is the stand-in. On first wake, unlock audio (`AudioContext.resume()`) inside the same user gesture.
+2. **Speech adapter:** `input.js` exposes one adapter interface `{ name, start(lang, handlers), stop() }` with two implementations: `chrome` (Web Speech API, `continuous = true`, `interimResults = true`) and `wispr` (stub: `start()` immediately reports "not configured"). The default is `chrome`. A small optional field lets the user paste a Wispr client key at runtime (memory only; never stored, logged or committed). Without it show "Wispr key not set, using Chrome speech". If the browser has no speech recognition, show "Speech not supported in this browser. Use the typed box." [NEW] and rely on `#typed`.
+3. **Recognition language:** en-IN, hi-IN or ta-IN matching the current language. Default en.
+4. **Confidence rules:** the final result's top alternative confidence `c`. `c == 0` means unknown: accept it for every intent EXCEPT CONFIRM. `0 < c < minConfidence`: act on nothing, treat as a failure. Typed text counts as confidence 1. An empty transcript is a failure. Failure handling: the first failure speaks `speech_fail` then returns to LISTENING; the second consecutive failure speaks `speech_fail`, returns to IDLE, and highlights and focuses `#btn-floor` (the three buttons are always visible) [A3]. Any understood intent resets the failure count.
+5. **Silence commit:** after every result reset a timer; commit after `silenceCommitMs`, or `silenceCommitCueMs` if the last word of the latest transcript is a cue word. Initial no-speech timeout: `noSpeechTimeoutMs` after wake counts as a failure [A4].
+6. **Typed box:** `#typed` + `#send`. Submitting runs the same pipeline as a final transcript with confidence 1. This is the only way to CONFIRM when confidence is unknown.
+
+## 7. Intents
+
+### 7.1 Keywords (exact; no synonyms may be added)
+
+| Intent | Keywords |
+|---|---|
+| CHECK_FLOOR | floor, फर्श, தரை |
+| READ_STRIP | strip, tablet, दवा, மாத்திரை |
+| CONFIRM | confirm, haan, हाँ, ஆம் |
+| CANCEL | stop, band karo, बंद करो, நிறுத்து |
+| REPEAT | repeat, dobara |
+| HELP | help, madad |
+| DID_I_CHECK | "did i check" |
+| LANG_HI | hindi, हिंदी, हिन्दी |
+| LANG_TA | tamil, தமிழ் |
+| LANG_EN | english, अंग्रेज़ी, अंग्रेजी, ஆங்கிலம் |
+| Cue words | nahi, नहीं, wait, ruko, illai, இல்லை |
+
+### 7.2 Matching
 Normalise the transcript: Unicode NFC, lowercase, trim, collapse spaces. Roman keywords match as whole words or whole phrases. Devanagari and Tamil keywords match as substrings.
 
-7.3 Cues
-
+### 7.3 Cues
 Find the LAST cue word. Parse only the text after it. If that text contains no intent keyword, ignore the cue and parse the whole transcript [A6]. Example: "Check the floor, nahi wait, read this strip first" becomes READ_STRIP.
 
-7.4 Precedence (first match wins) [A5]
+### 7.4 Precedence (first match wins) [A5]
+CANCEL > DID_I_CHECK > CONFIRM > REPEAT > HELP > (CHECK_FLOOR / READ_STRIP) > LANG_* > fallback HELP.
+If both CHECK_FLOOR and READ_STRIP match, ask `ask_which` and go to LISTENING. LANG_* applies only when no other intent keyword is present. A clear transcript with no keyword at all is the fallback HELP. (A failed or low-confidence transcript is a failure per 6.4, not HELP.)
 
-CANCEL > DID_I_CHECK > CONFIRM > REPEAT > HELP > (CHECK_FLOOR / READ_STRIP) > LANG_* > fallback HELP. If both CHECK_FLOOR and READ_STRIP match, ask ask_which and go to LISTENING. LANG_* applies only when no other intent keyword is present. A clear transcript with no keyword at all is the fallback HELP. (A failed or low-confidence transcript is a failure per 6.4, not HELP.)
+### 7.5 Intent outcomes
 
-7.5 Intent outcomes
-Intent	Action	Next
-CHECK_FLOOR	speak announce_floor, then capture in floor mode	CAPTURING
-READ_STRIP	speak announce_strip, then capture in strip mode	CAPTURING
-ask_which	speak ask_which	LISTENING
-CONFIRM	if confirm window open and (confidence known and >= minConfidence, or typed): log entry, close window, speak confirm_logged. If window open but confidence unknown: speak confirm_type. If no window: speak confirm_none	IDLE
-CANCEL	see section 5	IDLE
-REPEAT	speak the last spoken reply again, else repeat_none	IDLE
-HELP	speak help	IDLE
-DID_I_CHECK	speak today's log (section 12)	IDLE
-LANG_*	set language, speak lang_set in the new language	IDLE
-8. Capture and gates
-Camera: getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }). Open at CAPTURING. Draw each frame to a canvas at the video's native size. Take frames frames, frameGapMs apart. Then close the camera.
-Upload (test mode): a mode selector (Floor / Strip) plus <input type="file" accept="image/*">. A chosen image runs through the same pipeline and counts as all three frames.
-Analysis copy: scale each frame to analysisWidth wide (aspect kept), convert to luma 0.299R + 0.587G + 0.114B.
-Readings per frame: meanLuma, stdDev (of luma), lapVar (variance of the 3x3 Laplacian, kernel [0,1,0; 1,-4,1; 0,1,0]), glarePct (fraction of pixels with luma >= glareLuma), edgePct (fraction of pixels with |dx|+|dy| >= edgeMag using central differences).
-Gate order and messages (stop at the first failure):
-#	Test	Strip mode	Floor mode
-1	meanLuma < coveredLuma AND stdDev < coveredStdDev	gate_covered	gate_covered
-2	meanLuma < darkLuma	gate_dark_strip	gate_dark_floor + torch (9.3)
-3	lapVar < blurLapVar	gate_blur	gate_blur
-4	glarePct > glarePct	gate_glare	skipped [A1b]
-5	edgePct < edgePct	gate_far	skipped [A1b]
+| Intent | Action | Next |
+|---|---|---|
+| CHECK_FLOOR | speak `announce_floor`, then capture in floor mode | CAPTURING |
+| READ_STRIP | speak `announce_strip`, then capture in strip mode | CAPTURING |
+| ask_which | speak `ask_which` | LISTENING |
+| CONFIRM | if confirm window open and (confidence known and >= minConfidence, or typed): log entry, close window, speak `confirm_logged`. If window open but confidence unknown: speak `confirm_type`. If no window: speak `confirm_none` | IDLE |
+| CANCEL | see section 5 | IDLE |
+| REPEAT | speak the last spoken reply again, else `repeat_none` | IDLE |
+| HELP | speak `help` | IDLE |
+| DID_I_CHECK | speak today's log (section 12) | IDLE |
+| LANG_* | set language, speak `lang_set` in the new language | IDLE |
 
-Gates are evaluated for every frame in order. The first failing frame's first failing gate is spoken, then the app returns to IDLE ("speak one correction and stop"). The #gates panel always shows the latest readings and the verdict. [A1b] Reason: a plain floor has few edges and would trigger "Bring closer" on every check.
+## 8. Capture and gates
 
-9. Floor check
+1. **Camera:** `getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })`. Open at CAPTURING. Draw each frame to a canvas at the video's native size. Take `frames` frames, `frameGapMs` apart. Then close the camera.
+2. **Upload (test mode):** a mode selector (Floor / Strip) plus `<input type="file" accept="image/*">`. A chosen image runs through the same pipeline and counts as all three frames.
+3. **Analysis copy:** scale each frame to `analysisWidth` wide (aspect kept), convert to luma `0.299R + 0.587G + 0.114B`.
+4. **Readings per frame:** `meanLuma`, `stdDev` (of luma), `lapVar` (variance of the 3x3 Laplacian, kernel [0,1,0; 1,-4,1; 0,1,0]), `glarePct` (fraction of pixels with luma >= glareLuma), `edgePct` (fraction of pixels with |dx|+|dy| >= edgeMag using central differences).
+5. **Gate order and messages (stop at the first failure):**
 
-9.1 Never say "clear" or "safe". The only possible outcomes are floor_edge and floor_unsure. 9.2 On the LAST frame: make a floorW x floorH grayscale copy. Vertical gradient of a pixel = absolute difference between it and the pixel directly above (0 to 255). Consider rows 60 to 119 (lower half). A row counts if more than floorRowPct of its pixels have gradient > floorGradMin. If floorRowsMin or more rows count: speak floor_edge. Otherwise: play uncertain (3 vibration pulses + buzzHz buzz for buzzMs) and speak floor_unsure. 9.3 Torch [A10]: on a dark floor frame, if the track supports torch, turn it on, keep the camera stream open for torchHoldMs, speak gate_dark_floor; the next floor check reuses the open stream; after torchHoldMs with no new floor check, release the stream and torch. If torch is unsupported speak no_torch. Strip mode never uses the torch.
+| # | Test | Strip mode | Floor mode |
+|---|---|---|---|
+| 1 | meanLuma < coveredLuma AND stdDev < coveredStdDev | `gate_covered` | `gate_covered` |
+| 2 | meanLuma < darkLuma | `gate_dark_strip` | `gate_dark_floor` + torch (9.3) |
+| 3 | lapVar < blurLapVar | `gate_blur` | `gate_blur` |
+| 4 | glarePct > glarePct | `gate_glare` | skipped [A1b] |
+| 5 | edgePct < edgePct | `gate_far` | skipped [A1b] |
 
-10. Strip read
-OCR runs on all three frames, language eng, one reusable worker. Start loading OCR in the background after the main screen renders. If it fails to load the app still starts, and a read speaks ocr_unavailable.
-The agent must inspect Tesseract.js 5.1.1's real output (README or console log) to find character-level confidence BEFORE coding this rule. If character-level confidence is not available, STOP and ask. Do not substitute word-level confidence.
-Per frame extract: (a) medicine: normalise OCR text and each name alias to lowercase letters only; exact substring match against medicines.json names; if more than one medicine matches, treat as unrecognised [A7]; (b) strength token: number followed by unit (mg, mcg, g, ml; optional space; decimals allowed); the (medicine, value, unit) triple must be in that medicine's allowed list; (c) expiry: the date after a label that starts with "EXP" (case-insensitive: EXP, Exp., EXP DATE, EXPIRY). Ignore MFG dates. Accept month as 2 digits or English 3-letter abbreviation; separator ".", "/", "-" or space (the label may be joined to the month with no space, as in EXP.MAR.2029); year as 2 digits (read as 20yy) or 4 digits [A8]. Normalise to year-month. Example: "MFG.APR.2026 EXP.MAR.2029" gives 2029-03; the MFG date is ignored.
-Verdict, in this precedence:
-Order	Condition	Line
-1	OCR unavailable	ocr_unavailable
-2	no frame yields a recognised (medicine, allowed strength)	strip_unknown
-3	frames do not all give the identical (medicine, value, unit, expiry year-month)	strip_disagree
-4	any digit in the strength or expiry token has confidence < ocrDigitMinConf in any frame	strip_lowconf [NEW]
-5	no expiry found (identically in all frames)	strip_noexpiry [NEW]
-6	today (local) is after the last day of the expiry month	strip_expired; no confirm window
-7	otherwise	strip_result then confirm_prompt; open confirm window
-strip_result is spoken as one utterance: "{name}, {value} {unit word}, expires {month name} {year}." Names are spoken as stored in medicines.json (display) in every language.
-Confirm window: opens when the confirm_prompt speech ends, stays open confirmWindowMs [A2], closes on timeout, confirm, a new capture, or CANCEL. State is LISTENING while open; silence closes it quietly.
-Dosing codes (1-0-1, OD, BD, TDS, SOS) are Prompt 5b, optional. Until then do not read or mention them.
-medicines.json contains only: Paracetamol 500 mg and 650 mg (for the generated sample) plus the real strips the team adds in section 18 [A9]. Every entry carries "status": "sample, needs pharmacist review". Do not add any other medicine.
+Gates are evaluated for every frame in order. The first failing frame's first failing gate is spoken, then the app returns to IDLE ("speak one correction and stop"). The `#gates` panel always shows the latest readings and the verdict.
+[A1b] Reason: a plain floor has few edges and would trigger "Bring closer" on every check.
 
-medicines.json schema:
+## 9. Floor check
 
-json
+9.1 Never say "clear" or "safe". The only possible outcomes are `floor_edge` and `floor_unsure`.
+9.2 On the LAST frame: make a `floorW` x `floorH` grayscale copy. Vertical gradient of a pixel = absolute difference between it and the pixel directly above (0 to 255). Consider rows 60 to 119 (lower half). A row counts if more than `floorRowPct` of its pixels have gradient > `floorGradMin`. If `floorRowsMin` or more rows count: speak `floor_edge`. Otherwise: play `uncertain` (3 vibration pulses + `buzzHz` buzz for `buzzMs`) and speak `floor_unsure`.
+9.3 Torch [A10]: on a dark floor frame, if the track supports torch, turn it on, keep the camera stream open for `torchHoldMs`, speak `gate_dark_floor`; the next floor check reuses the open stream; after `torchHoldMs` with no new floor check, release the stream and torch. If torch is unsupported speak `no_torch`. Strip mode never uses the torch.
+
+## 10. Strip read
+
+1. OCR runs on all three frames, language `eng`, one reusable worker. Start loading OCR in the background after the main screen renders. If it fails to load the app still starts, and a read speaks `ocr_unavailable`.
+2. The agent must inspect Tesseract.js 5.1.1's real output (README or console log) to find character-level confidence BEFORE coding this rule. If character-level confidence is not available, STOP and ask. Do not substitute word-level confidence.
+3. Per frame extract: (a) medicine: normalise OCR text and each name alias to lowercase letters only; exact substring match against `medicines.json` names; if more than one medicine matches, treat as unrecognised [A7]; (b) strength token: number followed by unit (mg, mcg, g, ml; optional space; decimals allowed); the (medicine, value, unit) triple must be in that medicine's allowed list; (c) expiry: the date after a label that starts with "EXP" (case-insensitive: EXP, Exp., EXP DATE, EXPIRY). Ignore MFG dates. Accept month as 2 digits or English 3-letter abbreviation; separator ".", "/", "-" or space (the label may be joined to the month with no space, as in EXP.MAR.2029); year as 2 digits (read as 20yy) or 4 digits [A8]. Normalise to year-month. Example: "MFG.APR.2026 EXP.MAR.2029" gives 2029-03; the MFG date is ignored.
+4. Verdict, in this precedence:
+
+| Order | Condition | Line |
+|---|---|---|
+| 1 | OCR unavailable | `ocr_unavailable` |
+| 2 | no frame yields a recognised (medicine, allowed strength) | `strip_unknown` |
+| 3 | frames do not all give the identical (medicine, value, unit, expiry year-month) | `strip_disagree` |
+| 4 | any digit in the strength or expiry token has confidence < `ocrDigitMinConf` in any frame | `strip_lowconf` [NEW] |
+| 5 | no expiry found (identically in all frames) | `strip_noexpiry` [NEW] |
+| 6 | today (local) is after the last day of the expiry month | `strip_expired`; no confirm window |
+| 7 | otherwise | `strip_result` then `confirm_prompt`; open confirm window |
+
+5. `strip_result` is spoken as one utterance: "{name}, {value} {unit word}, expires {month name} {year}." Names are spoken as stored in `medicines.json` (`display`) in every language.
+6. Confirm window: opens when the `confirm_prompt` speech ends, stays open `confirmWindowMs` [A2], closes on timeout, confirm, a new capture, or CANCEL. State is LISTENING while open; silence closes it quietly.
+7. Dosing codes (1-0-1, OD, BD, TDS, SOS) are Prompt 5b, optional. Until then do not read or mention them.
+8. `medicines.json` contains only: Paracetamol 500 mg and 650 mg (for the generated sample) plus the real strips the team adds in section 18 [A9]. Every entry carries `"status": "sample, needs pharmacist review"`. Do not add any other medicine.
+
+`medicines.json` schema:
+```json
 { "version": 1, "medicines": [
   { "id": "paracetamol", "display": "Paracetamol", "names": ["paracetamol"],
     "strengths": [{ "value": 500, "unit": "mg" }, { "value": 650, "unit": "mg" }],
     "status": "sample, needs pharmacist review" } ] }
-11. Output
-Strings: strings.json is { "en": {...}, "hi": {...}, "ta": {...} }; each has strings, months (12), units (mg, mcg, g, ml), languageNames. A missing Hindi/Tamil entry falls back to English AND is flagged in the #gates panel as "needs review". Hindi and Tamil lines are drafts and marked "needs review" until a native speaker checks them.
-Speech: speak(key, vars, next) builds one utterance, cancels any current or pending speech first (one queue), mutes the microphone while speaking, and picks the first speechSynthesis voice whose lang starts with the current language (en-IN, hi-IN, ta-IN), else any English voice. If the wanted voice is missing, show "{language} voice not installed, using English." on screen [NEW]. Store the text of the last spoken reply for REPEAT.
-Sounds: wake: wakeBeepHz sine for wakeBeepMs + vibrate wakeVibrateMs. uncertain: vibrate uncertainPulses + buzzHz sawtooth for buzzMs. pass [NEW]: 660 Hz then 880 Hz, 100 ms each. All sounds use one shared AudioContext.
-String keys (English exact):
-Key	English
-announce_floor [NEW]	Checking the floor.
-announce_strip	Reading the strip.
-floor_edge	Possible edge or step ahead. Probe with cane.
-floor_unsure	Cannot confirm. Probe with cane.
-strip_result	{name}, {value} {unit}, expires {month} {year}.
-strip_unknown	Not recognised. Cannot confirm.
-strip_disagree	Frames disagree. Cannot confirm.
-strip_lowconf [NEW]	Not clear enough. Cannot confirm.
-strip_noexpiry [NEW]	Expiry not found. Cannot confirm.
-strip_expired	Expired. Check with a pharmacist.
-gate_covered	Camera covered. Take the phone out.
-gate_dark_floor	Too dark. Torch on, ask again.
-gate_dark_strip	Too dark. Move to better light.
-gate_blur	Hold steady.
-gate_glare	Glare detected. Tilt the strip left.
-gate_far	Bring closer.
-speech_fail	I did not catch that. Say check floor or read strip.
-perm_denied	Permission needed. Allow it in browser settings.
-no_torch	Move to better light.
-ask_which	Floor or strip?
-help	I can check the floor or read a medicine strip.
-confirm_prompt [NEW]	Say confirm to log it.
-confirm_type [NEW]	Type confirm to log it.
-confirm_logged [NEW]	Logged.
-confirm_none [NEW]	Nothing to confirm.
-did_yes	You checked {name} at {time}.
-did_none	Nothing logged today.
-stopped [NEW]	Stopped.
-repeat_none [NEW]	Nothing to repeat.
-lang_set [NEW]	Language set to {language}.
-cam_error [NEW]	Camera not available. Cannot confirm.
-ocr_unavailable [NEW]	Reading is not available right now. Cannot confirm.
-12. Log
+```
 
-Key netrasatya.log.v1 in localStorage, a JSON array of { id, display, value, unit, expiry: "YYYY-MM", loggedAt: ISO string }. Wrap every access in try/catch; if storage is unavailable keep the log in memory and show a one-line notice. "Today" is the local calendar day. DID_I_CHECK speaks up to maxLogSpoken of today's entries, newest first, each as did_yes with the time as 12-hour clock (Intl, locale of the current language); none gives did_none. The language is NOT persisted: it resets to English on reload.
+## 11. Output
 
-13. UI contract (ids are binding)
+1. **Strings:** `strings.json` is `{ "en": {...}, "hi": {...}, "ta": {...} }`; each has `strings`, `months` (12), `units` (mg, mcg, g, ml), `languageNames`. A missing Hindi/Tamil entry falls back to English AND is flagged in the `#gates` panel as "needs review". Hindi and Tamil lines are drafts and marked "needs review" until a native speaker checks them.
+2. **Speech:** `speak(key, vars, next)` builds one utterance, cancels any current or pending speech first (one queue), mutes the microphone while speaking, and picks the first `speechSynthesis` voice whose lang starts with the current language (`en-IN`, `hi-IN`, `ta-IN`), else any English voice. If the wanted voice is missing, show "{language} voice not installed, using English." on screen [NEW]. Store the text of the last spoken reply for REPEAT.
+3. **Sounds:** `wake`: `wakeBeepHz` sine for `wakeBeepMs` + vibrate `wakeVibrateMs`. `uncertain`: vibrate `uncertainPulses` + `buzzHz` sawtooth for `buzzMs`. `pass` [NEW]: 660 Hz then 880 Hz, 100 ms each. All sounds use one shared AudioContext.
+4. **String keys (English exact):**
 
-#wake (full-width button, aria-label="Wake NetraSatya"), #status (state name plus short text), #transcript (live transcript), #typed + #send, #btn-floor, #btn-strip, #btn-repeat (always visible), #gates (latest readings, verdict, any "needs review" flags), #testpanel (mode selector, file input, "Generate sample strip", "Generate expired sample strip", "Run self-test"), #wispr-key (optional), footer text "Prototype, not a medical device." All dynamic regions use aria-live="off" because speech comes only from speechSynthesis (prevents TalkBack overlap) [A13]. Touch targets at least 48 px, visible focus outline, no hover-only or swipe-only controls. Visual styling is Prompt 8; before that, plain readable defaults.
+| Key | English |
+|---|---|
+| announce_floor [NEW] | Checking the floor. |
+| announce_strip | Reading the strip. |
+| floor_edge | Possible edge or step ahead. Probe with cane. |
+| floor_unsure | Cannot confirm. Probe with cane. |
+| strip_result | {name}, {value} {unit}, expires {month} {year}. |
+| strip_unknown | Not recognised. Cannot confirm. |
+| strip_disagree | Frames disagree. Cannot confirm. |
+| strip_lowconf [NEW] | Not clear enough. Cannot confirm. |
+| strip_noexpiry [NEW] | Expiry not found. Cannot confirm. |
+| strip_expired | Expired. Check with a pharmacist. |
+| gate_covered | Camera covered. Take the phone out. |
+| gate_dark_floor | Too dark. Torch on, ask again. |
+| gate_dark_strip | Too dark. Move to better light. |
+| gate_blur | Hold steady. |
+| gate_glare | Glare detected. Tilt the strip left. |
+| gate_far | Bring closer. |
+| speech_fail | I did not catch that. Say check floor or read strip. |
+| perm_denied | Permission needed. Allow it in browser settings. |
+| no_torch | Move to better light. |
+| ask_which | Floor or strip? |
+| help | I can check the floor or read a medicine strip. |
+| confirm_prompt [NEW] | Say confirm to log it. |
+| confirm_type [NEW] | Type confirm to log it. |
+| confirm_logged [NEW] | Logged. |
+| confirm_none [NEW] | Nothing to confirm. |
+| did_yes | You checked {name} at {time}. |
+| did_none | Nothing logged today. |
+| stopped [NEW] | Stopped. |
+| repeat_none [NEW] | Nothing to repeat. |
+| lang_set [NEW] | Language set to {language}. |
+| cam_error [NEW] | Camera not available. Cannot confirm. |
+| ocr_unavailable [NEW] | Reading is not available right now. Cannot confirm. |
 
-14. Failure table
-Situation	Response	Next
-Mic or camera permission denied	perm_denied	IDLE
-Camera error other than permission	cam_error	IDLE
-Torch unsupported	no_torch	IDLE
-OCR assets fail to load	ocr_unavailable	IDLE
-No speech recognition in browser	on-screen notice, typed box works	n/a
-No speechSynthesis	on-screen text only	n/a
-localStorage unavailable	in-memory log + notice	n/a
-15. Module and function contract (names are binding; private helpers are free)
-config.js: CONFIG.
-state.js: STATES, getState(), transition(to, reason), onStateChange(fn).
-input.js: initInput(handlers), wake(), stopListening(), submitTyped(text), setWisprKey(key).
-intents.js: KEYWORDS, parseIntent(text, confidence, lang) returning { intent, ambiguous, lang }.
-camera.js: openCamera(), captureFrames(n, gapMs), frameFromFile(file), closeCamera(), setTorch(on), torchSupported().
-gates.js: analyseFrame(canvas) returning readings, checkGates(readings, mode) returning { pass, key }, floorHeuristic(canvas) returning "edge" or "unsure".
-ocr.js: initOcr(), readFrame(canvas), judgeStrip(frameResults, table, now) returning { status, medicine, value, unit, expiry }.
-output.js: speak(key, vars, next), cancelSpeech(), playSound(name), setLang(code), getLang(), lastReply().
-log.js: addEntry(entry), entriesToday(now).
-selftest.js: runSelfTests().
-main.js: wiring only; no business logic.
-16. PROGRESS.md template
+## 12. Log
+
+Key `netrasatya.log.v1` in localStorage, a JSON array of `{ id, display, value, unit, expiry: "YYYY-MM", loggedAt: ISO string }`. Wrap every access in try/catch; if storage is unavailable keep the log in memory and show a one-line notice. "Today" is the local calendar day. DID_I_CHECK speaks up to `maxLogSpoken` of today's entries, newest first, each as `did_yes` with the time as 12-hour clock (`Intl`, locale of the current language); none gives `did_none`. The language is NOT persisted: it resets to English on reload.
+
+## 13. UI contract (ids are binding)
+
+`#wake` (full-width button, `aria-label="Wake NetraSatya"`), `#status` (state name plus short text), `#transcript` (live transcript), `#typed` + `#send`, `#btn-floor`, `#btn-strip`, `#btn-repeat` (always visible), `#gates` (latest readings, verdict, any "needs review" flags), `#testpanel` (mode selector, file input, "Generate sample strip", "Generate expired sample strip", "Run self-test"), `#wispr-key` (optional), footer text "Prototype, not a medical device." All dynamic regions use `aria-live="off"` because speech comes only from `speechSynthesis` (prevents TalkBack overlap) [A13]. Touch targets at least 48 px, visible focus outline, no hover-only or swipe-only controls. Visual styling is Prompt 8; before that, plain readable defaults.
+
+## 14. Failure table
+
+| Situation | Response | Next |
+|---|---|---|
+| Mic or camera permission denied | `perm_denied` | IDLE |
+| Camera error other than permission | `cam_error` | IDLE |
+| Torch unsupported | `no_torch` | IDLE |
+| OCR assets fail to load | `ocr_unavailable` | IDLE |
+| No speech recognition in browser | on-screen notice, typed box works | n/a |
+| No speechSynthesis | on-screen text only | n/a |
+| localStorage unavailable | in-memory log + notice | n/a |
+
+## 15. Module and function contract (names are binding; private helpers are free)
+
+- `config.js`: `CONFIG`.
+- `state.js`: `STATES`, `getState()`, `transition(to, reason)`, `onStateChange(fn)`.
+- `input.js`: `initInput(handlers)`, `wake()`, `stopListening()`, `submitTyped(text)`, `setWisprKey(key)`.
+- `intents.js`: `KEYWORDS`, `parseIntent(text, confidence, lang)` returning `{ intent, ambiguous, lang }`.
+- `camera.js`: `openCamera()`, `captureFrames(n, gapMs)`, `frameFromFile(file)`, `closeCamera()`, `setTorch(on)`, `torchSupported()`.
+- `gates.js`: `analyseFrame(canvas)` returning readings, `checkGates(readings, mode)` returning `{ pass, key }`, `floorHeuristic(canvas)` returning `"edge"` or `"unsure"`.
+- `ocr.js`: `initOcr()`, `readFrame(canvas)`, `judgeStrip(frameResults, table, now)` returning `{ status, medicine, value, unit, expiry }`.
+- `output.js`: `speak(key, vars, next)`, `cancelSpeech()`, `playSound(name)`, `setLang(code)`, `getLang()`, `lastReply()`.
+- `log.js`: `addEntry(entry)`, `entriesToday(now)`.
+- `selftest.js`: `runSelfTests()`.
+- `main.js`: wiring only; no business logic.
+
+## 16. PROGRESS.md template
+
+```
 # PROGRESS
 Stage: <n and name>
 Done and working: <list>
@@ -272,18 +312,40 @@ Assumptions I had to make (should be none): <list>
 Known bugs: <list>
 Exact next step: <one step>
 Suggested commit message: <text>
-17. Self-tests (Prompt 7)
+```
 
-T1 dark floor frame gives gate_dark_floor. T2 blurred strip never passes. T3 glare strip never passes. T4 "Check the floor, nahi wait, read this strip first" resolves to READ_STRIP. T5 CONFIRM at confidence 0.4 is rejected. T6 an expired date gives strip_expired. T7 "10 mg" where only 500 and 650 are allowed gives strip_unknown. T8 "floor strip" gives ask_which. T9 an uploaded image counts as all three frames. T10 the log survives a page reload. T11 "EXP.MAR.2029" reads as 2029-03.
+## 17. Self-tests (Prompt 7)
 
-18. Open items (owner)
-The real strip: it is foil, 10 tabs, printed "MFG.APR.2026 EXP.MAR.2029". Still needed from the owner: the exact medicine name and strength as printed.
-(Decided: Hindi is shown on camera. Reviewers: owner = English, teammate 2 = Hindi, teammate 3 = Tamil.)
-A native speaker to review the Hindi and Tamil lines; a pharmacist to review medicines.json.
-19. Not allowed without approval
+T1 dark floor frame gives `gate_dark_floor`. T2 blurred strip never passes. T3 glare strip never passes. T4 "Check the floor, nahi wait, read this strip first" resolves to READ_STRIP. T5 CONFIRM at confidence 0.4 is rejected. T6 an expired date gives `strip_expired`. T7 "10 mg" where only 500 and 650 are allowed gives `strip_unknown`. T8 "floor strip" gives `ask_which`. T9 an uploaded image counts as all three frames. T10 the log survives a page reload. T11 "EXP.MAR.2029" reads as 2029-03.
 
-Any library other than Tesseract.js 5.1.1; any CSS framework, icon set or web font; any extra feature, intent, keyword, string, sound or file; any change to a threshold outside config.js; claiming something works without running it.
+## 18. Open items (owner)
 
-20. Resolved ambiguities (from the Prompt 1 review). These are binding.
+- The real strip: it is foil, 10 tabs, printed "MFG.APR.2026 EXP.MAR.2029". Still needed from the owner: the exact medicine name and strength as printed.
+- (Decided: Hindi is shown on camera. Reviewers: owner = English, teammate 2 = Hindi, teammate 3 = Tamil.)
+- A native speaker to review the Hindi and Tamil lines; a pharmacist to review `medicines.json`.
 
-R1 Gate 4 is reading.glarePct > CONFIG.glarePct. Gate 5 is reading.edgePct < CONFIG.edgePct. R2 Character-level confidence: before coding Prompt 5, the agent prints the real Tesseract.js 5.1.1 result object to the console and shows the owner what it contains. If per-character confidence is not there, STOP and ask. Never use word-level confidence. R3 Upload mode: the mode selector in #testpanel decides Floor or Strip. Choosing a file skips the camera and enters GATING with that image as all three frames; everything after that is identical to the camera path. R4 Torch: after a dark-floor result the stream stays open. The next CHECK_FLOOR intent captures from that open stream. There is no automatic recapture. R5 Confirm window while open: state is LISTENING. Speech failures (no speech, empty, low confidence) and transcripts with no intent keyword are ignored: no speech_fail, no failure count. The window closes only on: confirmWindowMs timeout (silent, then IDLE), CONFIRM, a new capture, CANCEL, or any other understood intent (which is then processed normally). R6 The pass sound plays once, after all gates pass and before analysis, in both modes. R7 Strength token: case-insensitive, a non-negative decimal number, an optional single space, then one of mg, mcg, g, ml. It is compared numerically with the allowed values. R8 Expiry: per frame, use the first valid date after the first label starting with EXP. MFG dates are ignored. Month is 01 to 12 or a 3-letter English abbreviation (JAN to DEC) only. R9 Any failure to start OCR that prevents eng reads gives ocr_unavailable. R10 #gates shows the readings of the first failing frame, or of the last frame if all pass, plus the verdict. R11 The 160x120 floor copy is made with drawImage and the browser's default smoothing. R12 did_yes speaks the stored display name in every language. R13 Letters-only normalisation (10.3a) applies to medicine names only. Strength and expiry are parsed from the raw OCR text (lowercased, spaces collapsed), because they contain digits. R14 T10: "Run self-test" writes the key netrasatya.selftest.v1 with a timestamp and reports T10 as PENDING RELOAD. After the owner reloads the page and runs the self-test again, T10 passes if that key is found; the test then removes the key. The real log key is never touched by tests. R15 HELP outranks CHECK_FLOOR and READ_STRIP exactly as in 7.4 ("help me check the floor" gives HELP). R16 Sample strips: "Generate sample strip" draws a 1280x720 canvas, black bold sans-serif text at least 60 px on a light background, with the lines "PARACETAMOL TABLETS IP", "500 mg", "MFG.APR.2026", "EXP.MAR.2029". "Generate expired sample strip" is the same with "MFG.JAN.2023" and "EXP.FEB.2024". The generated image must pass the strip gates at the CONFIG values as they stand. If it does not, the agent reports the measured readings and STOPS; it must not invent a texture and must not change a threshold. The owner tunes thresholds at Checkpoint C. R17 Recognition language follows the current language (6.3). Known risk: in hi-IN, spoken English words may arrive in Devanagari. This is tested at Checkpoint B. No keyword is added until the owner approves it. R18 Prompt 2 decisions. (a) The strings loader lives in output.js and is exported as loadStrings() and t(key, vars); these two exports are approved additions to section 15. t() fills {placeholders}; for hi and ta it falls back to the English line when a key is missing; an unknown key logs console.error and returns an empty string. (b) English unit words are: mg = "milligrams", mcg = "micrograms", g = "grams", ml = "millilitres". (c) Until Prompt 6, hi and ta in strings.json hold "strings": {}, "months": [], "units": {}, "languageNames": {}. (d) Allowed state transitions, anything else is refused and logged to the console, except a transition to IDLE which is always allowed (CANCEL): IDLE to LISTENING, SPEAKING or PARSING; LISTENING to PARSING, IDLE or SPEAKING; PARSING to SPEAKING, CAPTURING, LISTENING or IDLE; CAPTURING to GATING, SPEAKING or IDLE; GATING to SPEAKING or IDLE; SPEAKING to IDLE, LISTENING or CAPTURING. R19 Prompt 3 decisions (voice input and intents). (a) Files: new input.js and intents.js; edit main.js, index.html (add one <p id="notice" aria-live="off">, an approved extra id, and a plain note under #wispr-key) and styles.css (one .highlight rule). No other file changes. (b) Not in Prompt 3, do not build yet: wake beep, vibration, AudioContext unlock, speech output, sounds, confirm window, log. Every line that will later be spoken is shown as on-screen text through onNotice, using t(). (c) initInput(handlers) takes { onTranscript(text, isFinal), onIntent(result), onNotice(text), onFocusButtons() }; result is { intent, ambiguous, lang, text, confidence, typed }. (d) Intent values are exactly CANCEL, DID_I_CHECK, CONFIRM, REPEAT, HELP, CHECK_FLOOR, READ_STRIP, LANG_HI, LANG_TA, LANG_EN, ASK_WHICH. ASK_WHICH (ambiguous: true) is returned when both floor and strip keywords match; input.js handles it itself (onNotice(t('ask_which')), back to LISTENING, adapter restarted) and does not pass it to onIntent. For LANG_* lang is the target code; otherwise it is the current language. If several LANG_* keywords match, the order is HI, TA, EN. (e) After onIntent returns, input.js moves PARSING to IDLE if the state is still PARSING. (f) Commit text is all result transcripts joined with one space (final plus latest interim). Commit confidence is the top-alternative confidence of the last final result, or 0 if there is no final result yet. If the adapter ends by itself while LISTENING: commit at once if there is any text, otherwise count one failure. Recognition errors: aborted is ignored; not-allowed and service-not-allowed give onNotice(t('perm_denied')) and IDLE; any other error counts as one failure. (g) Failures follow 6.4 and show t('speech_fail') on screen; the second consecutive failure goes to IDLE and calls onFocusButtons(), which highlights and focuses #btn-floor. Any parsed intent, including the fallback HELP, resets the count. (h) submitTyped works in IDLE or LISTENING (it stops the adapter first) and is ignored in other states; empty or blank typed text is ignored and is not a failure. Typed text has confidence 1 and typed true. (i) wake() works only from IDLE. Space pressed twice is ignored when focus is in #typed or #wispr-key. If the browser has no speech recognition, wake shows onNotice("Speech not supported in this browser. Use the typed box.") and stays IDLE. (j) The wispr adapter exists as the stub in 6.2 but is never selected; chrome is always used. setWisprKey keeps the key in memory only. The note "Wispr key not set, using Chrome speech" is visible while the key box is empty and hidden when it is not. (k) #btn-floor, #btn-strip and #btn-repeat work only from IDLE: state goes to PARSING, the intent (CHECK_FLOOR, READ_STRIP, REPEAT; confidence 1; typed true) is shown exactly like a typed one, then IDLE. (l) Roman keywords match with boundaries on [a-z0-9]; "stopwatch" does not match "stop". (m) #status shows the state name, then " · Intent: {INTENT}" after an intent, until the next wake, typed submit or button press.
+## 19. Not allowed without approval
+
+Any library other than Tesseract.js 5.1.1; any CSS framework, icon set or web font; any extra feature, intent, keyword, string, sound or file; any change to a threshold outside `config.js`; claiming something works without running it.
+
+## 20. Resolved ambiguities (from the Prompt 1 review). These are binding.
+
+R1 Gate 4 is `reading.glarePct > CONFIG.glarePct`. Gate 5 is `reading.edgePct < CONFIG.edgePct`.
+R2 Character-level confidence: before coding Prompt 5, the agent prints the real Tesseract.js 5.1.1 result object to the console and shows the owner what it contains. If per-character confidence is not there, STOP and ask. Never use word-level confidence.
+R3 Upload mode: the mode selector in `#testpanel` decides Floor or Strip. Choosing a file skips the camera and enters GATING with that image as all three frames; everything after that is identical to the camera path.
+R4 Torch: after a dark-floor result the stream stays open. The next CHECK_FLOOR intent captures from that open stream. There is no automatic recapture.
+R5 Confirm window while open: state is LISTENING. Speech failures (no speech, empty, low confidence) and transcripts with no intent keyword are ignored: no `speech_fail`, no failure count. The window closes only on: `confirmWindowMs` timeout (silent, then IDLE), CONFIRM, a new capture, CANCEL, or any other understood intent (which is then processed normally).
+R6 The `pass` sound plays once, after all gates pass and before analysis, in both modes.
+R7 Strength token: case-insensitive, a non-negative decimal number, an optional single space, then one of mg, mcg, g, ml. It is compared numerically with the allowed values.
+R8 Expiry: per frame, use the first valid date after the first label starting with EXP. MFG dates are ignored. Month is 01 to 12 or a 3-letter English abbreviation (JAN to DEC) only.
+R9 Any failure to start OCR that prevents `eng` reads gives `ocr_unavailable`.
+R10 `#gates` shows the readings of the first failing frame, or of the last frame if all pass, plus the verdict.
+R11 The 160x120 floor copy is made with `drawImage` and the browser's default smoothing.
+R12 `did_yes` speaks the stored `display` name in every language.
+R13 Letters-only normalisation (10.3a) applies to medicine names only. Strength and expiry are parsed from the raw OCR text (lowercased, spaces collapsed), because they contain digits.
+R14 T10: "Run self-test" writes the key `netrasatya.selftest.v1` with a timestamp and reports T10 as PENDING RELOAD. After the owner reloads the page and runs the self-test again, T10 passes if that key is found; the test then removes the key. The real log key is never touched by tests.
+R15 HELP outranks CHECK_FLOOR and READ_STRIP exactly as in 7.4 ("help me check the floor" gives HELP).
+R16 Sample strips: "Generate sample strip" draws a 1280x720 canvas, black bold sans-serif text at least 60 px on a light background, with the lines "PARACETAMOL TABLETS IP", "500 mg", "MFG.APR.2026", "EXP.MAR.2029". "Generate expired sample strip" is the same with "MFG.JAN.2023" and "EXP.FEB.2024". The generated image must pass the strip gates at the CONFIG values as they stand. If it does not, the agent reports the measured readings and STOPS; it must not invent a texture and must not change a threshold. The owner tunes thresholds at Checkpoint C.
+R17 Recognition language follows the current language (6.3). Known risk: in hi-IN, spoken English words may arrive in Devanagari. This is tested at Checkpoint B. No keyword is added until the owner approves it.
+R18 Prompt 2 decisions. (a) The strings loader lives in output.js and is exported as loadStrings() and t(key, vars); these two exports are approved additions to section 15. t() fills {placeholders}; for hi and ta it falls back to the English line when a key is missing; an unknown key logs console.error and returns an empty string. (b) English unit words are: mg = "milligrams", mcg = "micrograms", g = "grams", ml = "millilitres". (c) Until Prompt 6, hi and ta in strings.json hold "strings": {}, "months": [], "units": {}, "languageNames": {}. (d) Allowed state transitions, anything else is refused and logged to the console, except a transition to IDLE which is always allowed (CANCEL): IDLE to LISTENING, SPEAKING or PARSING; LISTENING to PARSING, IDLE or SPEAKING; PARSING to SPEAKING, CAPTURING, LISTENING or IDLE; CAPTURING to GATING, SPEAKING or IDLE; GATING to SPEAKING or IDLE; SPEAKING to IDLE, LISTENING or CAPTURING.
+R19 Prompt 3 decisions (voice input and intents). (a) Files: new input.js and intents.js; edit main.js, index.html (add one `<p id="notice" aria-live="off">`, an approved extra id, and a plain note under #wispr-key) and styles.css (one `.highlight` rule). No other file changes. (b) Not in Prompt 3, do not build yet: wake beep, vibration, AudioContext unlock, speech output, sounds, confirm window, log. Every line that will later be spoken is shown as on-screen text through onNotice, using t(). (c) `initInput(handlers)` takes `{ onTranscript(text, isFinal), onIntent(result), onNotice(text), onFocusButtons() }`; `result` is `{ intent, ambiguous, lang, text, confidence, typed }`. (d) Intent values are exactly CANCEL, DID_I_CHECK, CONFIRM, REPEAT, HELP, CHECK_FLOOR, READ_STRIP, LANG_HI, LANG_TA, LANG_EN, ASK_WHICH. ASK_WHICH (ambiguous: true) is returned when both floor and strip keywords match; input.js handles it itself (onNotice(t('ask_which')), back to LISTENING, adapter restarted) and does not pass it to onIntent. For LANG_* `lang` is the target code; otherwise it is the current language. If several LANG_* keywords match, the order is HI, TA, EN. (e) After onIntent returns, input.js moves PARSING to IDLE if the state is still PARSING. (f) Commit text is all result transcripts joined with one space (final plus latest interim). Commit confidence is the top-alternative confidence of the last final result, or 0 if there is no final result yet. If the adapter ends by itself while LISTENING: commit at once if there is any text, otherwise count one failure. Recognition errors: `aborted` is ignored; `not-allowed` and `service-not-allowed` give onNotice(t('perm_denied')) and IDLE; any other error counts as one failure. (g) Failures follow 6.4 and show t('speech_fail') on screen; the second consecutive failure goes to IDLE and calls onFocusButtons(), which highlights and focuses #btn-floor. Any parsed intent, including the fallback HELP, resets the count. (h) submitTyped works in IDLE or LISTENING (it stops the adapter first) and is ignored in other states; empty or blank typed text is ignored and is not a failure. Typed text has confidence 1 and typed true. (i) wake() works only from IDLE. Space pressed twice is ignored when focus is in #typed or #wispr-key. If the browser has no speech recognition, wake shows onNotice("Speech not supported in this browser. Use the typed box.") and stays IDLE. (j) The wispr adapter exists as the stub in 6.2 but is never selected; chrome is always used. setWisprKey keeps the key in memory only. The note "Wispr key not set, using Chrome speech" is visible while the key box is empty and hidden when it is not. (k) #btn-floor, #btn-strip and #btn-repeat work only from IDLE: state goes to PARSING, the intent (CHECK_FLOOR, READ_STRIP, REPEAT; confidence 1; typed true) is shown exactly like a typed one, then IDLE. (l) Roman keywords match with boundaries on [a-z0-9]; "stopwatch" does not match "stop". (m) #status shows the state name, then " · Intent: {INTENT}" after an intent, until the next wake, typed submit or button press.
