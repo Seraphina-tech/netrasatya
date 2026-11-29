@@ -433,3 +433,61 @@ R24 Speech, earcons, vibration, and Hindi/Tamil rules (Prompt 6). These win over
     - On any warning, expired strip, blocked floor, gate failure, or unconfirmed result (floor_blocked, strip_expired, strip_noexpiry, strip_unknown, strip_disagree, strip_lowconf, ocr_unavailable, gate_*): playEarcon('uncertain'); pulse([120, 60, 120]); speak(message, lang).
     - Repeat button (#btn-repeat) or "repeat" voice intent calls initAudio() and repeatLast().
     - Stop button (#btn-stop) or "stop" voice intent calls stopSpeaking(), stops listening, resets to IDLE, and speaks strings[lang].cancelled.
+
+---
+
+R25 Confirm window, localStorage daily log, and "did I check" query rules (Prompt 7). These win over earlier lines where they conflict.
+
+(a) Scope: Prompt 7 implements the confirm window (CONFIRM state after a valid strip verdict), localStorage daily check log (log.js), the "did I check" voice/button query (DID_I_CHECK), localized strings in public/data/strings.json (en, hi, ta), and wiring in public/js/main.js, public/js/intents.js, public/js/state.js, and public/index.html. Out of scope: automated self-test runner T1-T11 (Prompt 8) and final high-contrast CSS polish (Prompt 8).
+
+(b) When the confirm window opens:
+    - Opens ONLY after a valid, non-expired strip verdict (status === 'strip_result').
+    - NEVER opens after expired strips, unknown medicines, unconfirmed/low-confidence/disagreeing reads, gate failures, or floor checks.
+    - When status === 'strip_result' is announced:
+      1. Transition state to CONFIRM (`STATES.CONFIRM`).
+      2. Hold a pending entry `{ generic, spoken, spoken_hi, spoken_ta, strength, unit, expiry, dateKey, timestamp }` in memory (not yet written to localStorage).
+      3. Speak the strip verdict followed by the localized confirm prompt (`strings[lang].confirm_prompt`, e.g., "Say confirm to log it."), and in the speak() `onEnd` callback start a 6-second confirm listening window (`CONFIRM_TIMEOUT_MS = 6000`).
+      4. If the user says "confirm" (or "yes" / "log it" / "हां" / "पुष्टि" / "ஆம்" / "உறுதி") or clicks `#btn-confirm`: write the pending entry to localStorage, clear pending, play `'pass'` earcon + `[60, 40, 60]` pulse, speak `strings[lang].confirmed_logged` (e.g., "Logged for today."), and return to `IDLE`.
+      5. If 6 seconds elapse with no confirmation, or the user says "cancel" / "stop" / "no", or clicks `#btn-stop`: discard the pending entry without writing to localStorage, speak `strings[lang].not_logged` (e.g., "Not logged."), and return to `IDLE`.
+
+(c) localStorage schema and helper module (`public/js/log.js`):
+    - Storage key: `'netrasatya.checks.v1'`.
+    - Stored value: JSON array of confirmed check objects `{ id, generic, spoken, spoken_hi, spoken_ta, strength, unit, expiry, dateKey, timeLabel, timestamp }` where `dateKey` is local `YYYY-MM-DD` (e.g., `'2026-11-29'`) and `timeLabel` is local `HH:MM` 24-hour or readable local time.
+    - Required exports in `public/js/log.js`:
+      * `export function todayKey(now = new Date())`: returns local `'YYYY-MM-DD'`.
+      * `export function appendCheck(entry, now = new Date())`: appends confirmed entry to `'netrasatya.checks.v1'` (wrapped in try/catch so storage quota/private mode never throws) and returns the saved record.
+      * `export function getChecksForDate(dateKey = todayKey())`: returns array of entries matching `dateKey` (returns `[]` on missing or corrupt JSON without throwing).
+      * `export function formatChecksSummary(entries, lang, stringsData, medicines)`: builds a natural spoken summary for today's confirmed checks:
+        - If `entries.length === 0`: returns `stringsData[lang].strings.none_logged_today` (e.g., "No medicine checks logged today.").
+        - If `entries.length > 0`: lists each entry's localized medicine name, strength, and local time (e.g., "Checked today: Paracetamol, 500 milligrams at 22:30.").
+      * `export function clearChecks()`: removes `'netrasatya.checks.v1'` safely (for testing/reset).
+
+(d) "Did I check" query (`DID_I_CHECK`):
+    - Triggered by voice phrases ("did I check", "did I check my medicine", "what did I check", "check log", "क्या मैंने जाँच की", "मैंने क्या जाँचा", "நான் சரிபார்த்தேனா") in `intents.js` OR clicking `#btn-did-i-check` in `index.html`.
+    - Reads `getChecksForDate(todayKey())`, formats the spoken summary via `formatChecksSummary(...)`, updates `#notice`, plays `'pass'` earcon if entries exist (or `'uncertain'` if none), speaks the summary in the active language, and returns to `IDLE`.
+
+(e) HTML controls (`public/index.html`):
+    - Add `#btn-confirm` ("Confirm") and `#btn-did-i-check` ("Did I check?") buttons if not already present, keeping all existing IDs intact.
+    - `#btn-confirm` is enabled (or highlighted) only while state is `CONFIRM`, and disabled in `IDLE`/other states so accidental taps outside the confirm window do not log anything.
+
+(f) Localization keys required in `public/data/strings.json` for `en`, `hi`, and `ta` (zero visual words like "see", "look", "screen", "green", "red", "clear"):
+    - `confirm_prompt`:
+      * en: `"Say confirm to log it."`
+      * hi: `"इसे दर्ज करने के लिए कन्फर्म कहें।"`
+      * ta: `"பதிவு செய்ய உறுதி என்று சொல்லுங்கள்."`
+    - `confirmed_logged`:
+      * en: `"Logged for today."`
+      * hi: `"आज के लिए दर्ज किया गया।"`
+      * ta: `"இன்றுக்காக பதிவு செய்யப்பட்டது."`
+    - `not_logged`:
+      * en: `"Not logged."`
+      * hi: `"दर्ज नहीं किया गया।"`
+      * ta: `"பதிவு செய்யப்படவில்லை."`
+    - `none_logged_today`:
+      * en: `"No medicine checks logged today."`
+      * hi: `"आज कोई दवा जाँच दर्ज नहीं है।"`
+      * ta: `"இன்று மருந்து சரிபார்ப்பு எதுவும் பதிவு செய்யப்படவில்லை."`
+    - `checked_today_prefix`:
+      * en: `"Checked today: "`
+      * hi: `"आज जाँचा गया: "`
+      * ta: `"இன்று சரிபார்த்தது: "`
