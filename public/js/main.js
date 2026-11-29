@@ -17,7 +17,7 @@ import { CONFIG } from "./config.js";
 import { closeCamera, captureFrames, frameFromFile, openCamera, torchSupported, setTorch } from "./camera.js";
 import { evaluateFrames } from "./gates.js";
 import { initOcr, readFrame, judgeStrip } from "./ocr.js";
-import { generateSampleStrip } from "./selftest.js";
+import { generateSampleStrip, runSelfTests } from "./selftest.js";
 import { appendCheck, formatChecksSummary, getChecksForDate, todayKey } from "./log.js";
 
 const status = document.getElementById("status");
@@ -29,7 +29,10 @@ const wisprKeyInput = document.getElementById("wispr-key");
 const wisprNote = wisprKeyInput.nextElementSibling;
 const confirmButton = document.getElementById("btn-confirm");
 const didICheckButton = document.getElementById("btn-did-i-check");
+const selftestButton = document.getElementById("btn-selftest");
+const selftestResults = document.getElementById("selftest-results");
 let lastIntent = "";
+let selftestRunning = false;
 let cameraOpen = false;
 let torchHoldTimer;
 let ocrStatusLine;
@@ -90,7 +93,8 @@ const uncertainKeys = new Set([
 
 function showState(state) {
   status.textContent = `${state}${lastIntent ? ` · Intent: ${lastIntent}` : ""}`;
-  confirmButton.disabled = state !== STATES.CONFIRM;
+  confirmButton.disabled = selftestRunning || state !== STATES.CONFIRM;
+  selftestButton.disabled = selftestRunning || state !== STATES.IDLE;
 }
 
 function applyLanguage() {
@@ -605,8 +609,57 @@ function handleSample(kind) {
   }
 }
 
+function renderSelfTestResults(results) {
+  const passed = results.filter((result) => result.passed).length;
+  const summary = document.createElement("p");
+  summary.className = results.every((result) => result.passed)
+    ? "selftest-summary pass"
+    : "selftest-summary";
+  summary.textContent = `${passed}/11 PASS`;
+
+  const list = document.createElement("ol");
+  list.className = "selftest-results-list";
+  for (const result of results) {
+    const item = document.createElement("li");
+    item.className = result.passed ? "selftest-pass" : "selftest-fail";
+    item.textContent = `${result.id}: ${result.name} - ${result.passed ? "PASS" : "FAIL"}${result.detail ? `: ${result.detail}` : ""}`;
+    list.append(item);
+  }
+  selftestResults.replaceChildren(summary, list);
+  return passed;
+}
+
+async function startSelfTest() {
+  if (selftestRunning || getState() !== STATES.IDLE) return;
+  const controls = [...document.querySelectorAll("main button, main input, main select")]
+    .filter((element) => element !== selftestButton);
+  const priorDisabledStates = controls.map((element) => element.disabled);
+  selftestRunning = true;
+  for (const element of controls) element.disabled = true;
+  showState(getState());
+  initAudio();
+
+  try {
+    const results = await runSelfTests();
+    const passed = renderSelfTestResults(results);
+    const summary = `Self-test complete: ${passed} of 11 passed.`;
+    notice.textContent = summary;
+    playEarcon(passed === 11 ? "pass" : "uncertain");
+    speak(summary, "en");
+  } catch (error) {
+    console.error(error);
+    notice.textContent = `Self-test failed: ${error.message}`;
+  } finally {
+    selftestRunning = false;
+    controls.forEach((element, index) => {
+      element.disabled = priorDisabledStates[index];
+    });
+    showState(getState());
+  }
+}
+
 function startWake() {
-  if (getState() !== "IDLE" || cameraOpen) return;
+  if (getState() !== "IDLE" || cameraOpen || selftestRunning) return;
   initAudio();
   stopSpeaking();
   playEarcon("wake");
@@ -790,3 +843,4 @@ imageFile.addEventListener("change", () => {
 
 sampleButtons[0].addEventListener("click", () => handleSample("valid"));
 sampleButtons[1].addEventListener("click", () => handleSample("expired"));
+selftestButton.addEventListener("click", startSelfTest);
