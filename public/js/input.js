@@ -1,7 +1,7 @@
 import { CONFIG } from "./config.js";
 import { getState, STATES, transition } from "./state.js";
 import { KEYWORDS, parseIntent } from "./intents.js";
-import { getLang, t } from "./output.js";
+import { getLang, stopSpeaking, t } from "./output.js";
 
 let handlers = {};
 let activeAdapter;
@@ -99,6 +99,7 @@ function resetNoSpeechTimer(currentSession) {
 }
 
 function startAdapter() {
+  stopSpeaking();
   const currentSession = sessionId;
   adapterEnded = false;
   adapterErrorSeen = false;
@@ -203,38 +204,25 @@ function handleFailure() {
   if (getState() !== STATES.LISTENING) return;
   window.clearTimeout(silenceTimer);
   failureCount += 1;
-  handlers.onNotice?.(t("speech_fail"));
+  finishListening();
   resetTranscript();
 
   if (failureCount >= CONFIG.failuresBeforeButtons) {
-    finishListening();
-    transition(STATES.IDLE, "speech failure limit reached");
-    handlers.onFocusButtons?.();
+    transition(STATES.SPEAKING, "final speech failure");
+    handlers.onNotice?.(t("speech_fail"), () => {
+      if (getState() !== STATES.SPEAKING) return;
+      transition(STATES.IDLE, "speech failure limit reached");
+      handlers.onFocusButtons?.();
+    });
     return;
   }
 
-  if (adapterEnded) {
+  transition(STATES.SPEAKING, "speech failure prompt");
+  handlers.onNotice?.(t("speech_fail"), () => {
+    if (getState() !== STATES.SPEAKING) return;
+    transition(STATES.LISTENING, "speech failure prompt ended");
     startAdapter();
-  } else {
-    resetNoSpeechTimer(sessionId);
-  }
-}
-
-function noticeForIntent(result) {
-  const noticeKeys = {
-    CHECK_FLOOR: "announce_floor",
-    READ_STRIP: "announce_strip",
-    CANCEL: "stopped",
-    DID_I_CHECK: "did_none",
-    CONFIRM: "confirm_none",
-    REPEAT: "repeat_none",
-    HELP: "help"
-  };
-  if (noticeKeys[result.intent]) {
-    handlers.onNotice?.(t(noticeKeys[result.intent]));
-  } else if (result.intent.startsWith("LANG_")) {
-    handlers.onNotice?.(t("lang_set", { language: result.lang }));
-  }
+  });
 }
 
 function processText(text, confidence, typed) {
@@ -261,14 +249,16 @@ function processText(text, confidence, typed) {
   };
 
   if (result.intent === "ASK_WHICH") {
-    handlers.onNotice?.(t("ask_which"));
-    transition(STATES.LISTENING, "ambiguous floor or strip request");
     resetTranscript();
-    startAdapter();
+    transition(STATES.SPEAKING, "clarification prompt");
+    handlers.onNotice?.(t("ask_which"), () => {
+      if (getState() !== STATES.SPEAKING) return;
+      transition(STATES.LISTENING, "clarification prompt ended");
+      startAdapter();
+    });
     return;
   }
 
-  noticeForIntent(result);
   handlers.onIntent?.(result);
   if (getState() === STATES.PARSING) {
     transition(STATES.IDLE, "intent handled");
@@ -323,6 +313,7 @@ export function initInput(inputHandlers) {
 
 export function wake() {
   if (getState() !== STATES.IDLE) return;
+  stopSpeaking();
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
     handlers.onNotice?.("Speech not supported in this browser. Use the typed box.");

@@ -4,6 +4,9 @@
     {
       "id": "paracetamol",
       "display": "Paracetamol",
+      "spoken": "Paracetamol",
+      "spoken_hi": "पैरासिटामोल",
+      "spoken_ta": "பாராசிட்டமால்",
       "names": ["paracetamol"],
       "strengths": [
         { "value": 500, "unit": "mg" },
@@ -14,6 +17,9 @@
     {
       "id": "pantoprazole",
       "display": "Pantoprazole",
+      "spoken": "Pantoprazole",
+      "spoken_hi": "पैंटोप्राज़ोल",
+      "spoken_ta": "பான்டோபிரசோல்",
       "names": ["pantoprazole"],
       "strengths": [
         { "value": 40, "unit": "mg" }
@@ -23,6 +29,9 @@
     {
       "id": "tranexamic-acid",
       "display": "Tranexamic acid",
+      "spoken": "Tranexamic acid",
+      "spoken_hi": "ट्रानेक्सामिक एसिड",
+      "spoken_ta": "டிரானெக்சாமிக் அமிலம்",
       "names": ["tranexamic"],
       "strengths": [
         { "value": 500, "unit": "mg" }
@@ -32,6 +41,9 @@
     {
       "id": "mefenamic-acid",
       "display": "Mefenamic acid",
+      "spoken": "Mefenamic acid",
+      "spoken_hi": "मेफेनैमिक एसिड",
+      "spoken_ta": "மெஃபெனாமிக் அமிலம்",
       "names": ["mefenamic"],
       "strengths": [
         { "value": 500, "unit": "mg" }
@@ -41,6 +53,9 @@
     {
       "id": "gabapentin",
       "display": "Gabapentin",
+      "spoken": "Gabapentin",
+      "spoken_hi": "गैबापेंटिन",
+      "spoken_ta": "காபபென்டின்",
       "names": ["gabapentin"],
       "strengths": [
         { "value": 100, "unit": "mg" }
