@@ -12,11 +12,13 @@ import {
   t
 } from "./output.js";
 import { initInput, stopListening, submitTyped, wake, setWisprKey } from "./input.js";
+import { parseIntent } from "./intents.js";
 import { CONFIG } from "./config.js";
 import { closeCamera, captureFrames, frameFromFile, openCamera, torchSupported, setTorch } from "./camera.js";
 import { evaluateFrames } from "./gates.js";
 import { initOcr, readFrame, judgeStrip } from "./ocr.js";
 import { generateSampleStrip } from "./selftest.js";
+import { appendCheck, formatChecksSummary, getChecksForDate, todayKey } from "./log.js";
 
 const status = document.getElementById("status");
 const transcript = document.getElementById("transcript");
@@ -25,13 +27,21 @@ const notice = document.getElementById("notice");
 const langSelector = document.getElementById("lang");
 const wisprKeyInput = document.getElementById("wispr-key");
 const wisprNote = wisprKeyInput.nextElementSibling;
+const confirmButton = document.getElementById("btn-confirm");
+const didICheckButton = document.getElementById("btn-did-i-check");
 let lastIntent = "";
 let cameraOpen = false;
 let torchHoldTimer;
 let ocrStatusLine;
 let ocrReadyPromise;
 let stripData;
+let stringsData;
 let operationId = 0;
+let pendingCheck = null;
+let confirmTimeout;
+let confirmRecognition;
+let confirmWindowOpen = false;
+let confirmRecognitionDisabled = false;
 const gatesHeading = document.querySelector("#gates h2");
 const modeSelector = document.getElementById("mode");
 const imageFile = document.getElementById("image-file");
@@ -80,6 +90,7 @@ const uncertainKeys = new Set([
 
 function showState(state) {
   status.textContent = `${state}${lastIntent ? ` · Intent: ${lastIntent}` : ""}`;
+  confirmButton.disabled = state !== STATES.CONFIRM;
 }
 
 function applyLanguage() {
@@ -116,6 +127,156 @@ function setNotice(key, vars = {}, onEnd = null) {
   speak(text, getLang(), onEnd);
 }
 
+function setSpokenNotice(text, onEnd = null, cue = null) {
+  notice.textContent = text;
+  if (cue) {
+    playEarcon(cue);
+    pulse(cue === "pass" ? [60, 40, 60] : [120, 60, 120]);
+  }
+  speak(text, getLang(), onEnd);
+}
+
+function stopConfirmRecognition() {
+  const recognition = confirmRecognition;
+  confirmRecognition = undefined;
+  if (!recognition) return;
+  try {
+    recognition.stop();
+  } catch (error) {
+    if (error.name !== "InvalidStateError") console.error(error);
+  }
+}
+
+function closeConfirmWindow() {
+  window.clearTimeout(confirmTimeout);
+  confirmTimeout = undefined;
+  confirmWindowOpen = false;
+  stopConfirmRecognition();
+}
+
+function matchesConfirmWindowPhrase(text, phrases) {
+  const normalised = text.normalize("NFC").toLowerCase().trim().replace(/\s+/g, " ");
+  return phrases.some((phrase) => {
+    if (!/^[a-z0-9 ]+$/.test(phrase)) return normalised.includes(phrase);
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?:^|[^a-z0-9])${escaped}(?=$|[^a-z0-9])`).test(normalised);
+  });
+}
+
+function finishPendingCheck(messageKey) {
+  if (!pendingCheck) return;
+  pendingCheck = null;
+  closeConfirmWindow();
+  stopSpeaking();
+  transition(STATES.IDLE, "confirmation discarded");
+  setNotice(messageKey);
+}
+
+function confirmPendingCheck() {
+  if (!pendingCheck || getState() !== STATES.CONFIRM) return;
+  const entry = pendingCheck;
+  pendingCheck = null;
+  closeConfirmWindow();
+  appendCheck(entry, new Date());
+  transition(STATES.IDLE, "check logged");
+  playEarcon("pass");
+  pulse([60, 40, 60]);
+  setNotice("confirmed_logged");
+}
+
+function startConfirmRecognition() {
+  if (!confirmWindowOpen || !pendingCheck || confirmRecognitionDisabled || getState() !== STATES.CONFIRM) return;
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    notice.textContent = t("error_mic");
+    return;
+  }
+
+  let recognition;
+  try {
+    recognition = new Recognition();
+    confirmRecognition = recognition;
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = { en: "en-IN", hi: "hi-IN", ta: "ta-IN" }[getLang()];
+    recognition.onresult = (event) => {
+      if (!confirmWindowOpen || !pendingCheck || getState() !== STATES.CONFIRM) return;
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const alternative = event.results[index][0];
+        const transcript = alternative.transcript;
+        const intent = parseIntent(transcript, alternative.confidence || 0, getLang()).intent;
+        const confirmed = intent === "CONFIRM"
+          || matchesConfirmWindowPhrase(transcript, ["yes", "log it", "हां", "पुष्टि", "உறுதி"]);
+        const cancelled = intent === "CANCEL"
+          || matchesConfirmWindowPhrase(transcript, ["cancel", "no"]);
+        if (confirmed && alternative.confidence >= CONFIG.minConfidence) {
+          confirmPendingCheck();
+          return;
+        }
+        if (cancelled && alternative.confidence >= CONFIG.minConfidence) {
+          finishPendingCheck("not_logged");
+          return;
+        }
+      }
+    };
+    recognition.onerror = (event) => {
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        confirmRecognitionDisabled = true;
+        notice.textContent = t("error_mic");
+      } else if (event.error !== "no-speech" && event.error !== "aborted") {
+        confirmRecognitionDisabled = true;
+        console.error(new Error(`Confirm speech recognition failed: ${event.error}`));
+      }
+    };
+    recognition.onend = () => {
+      if (confirmRecognition === recognition) confirmRecognition = undefined;
+      if (confirmWindowOpen && pendingCheck) startConfirmRecognition();
+    };
+    recognition.start();
+  } catch (error) {
+    if (confirmRecognition === recognition) confirmRecognition = undefined;
+    confirmRecognitionDisabled = true;
+    notice.textContent = t("error_mic");
+    console.error(error);
+  }
+}
+
+function openConfirmWindow() {
+  if (!pendingCheck || getState() !== STATES.CONFIRM) return;
+  confirmWindowOpen = true;
+  confirmRecognitionDisabled = false;
+  confirmTimeout = window.setTimeout(() => {
+    finishPendingCheck("not_logged");
+  }, CONFIG.confirmWindowMs);
+  startConfirmRecognition();
+}
+
+async function speakDailySummary() {
+  let strings = stringsData;
+  if (!strings) {
+    const response = await fetch("./data/strings.json");
+    if (!response.ok) throw new Error(`Could not load strings: ${response.status}`);
+    strings = await response.json();
+    stringsData = strings;
+  }
+  const entries = getChecksForDate(todayKey());
+  const summary = formatChecksSummary(
+    entries,
+    getLang(),
+    strings,
+    stripData ? stripData.medicines : []
+  );
+  notice.textContent = summary;
+  if (entries.length) {
+    playEarcon("pass");
+    pulse([60, 40, 60]);
+  } else {
+    playEarcon("uncertain");
+    pulse([120, 60, 120]);
+  }
+  speak(summary, getLang());
+}
+
 function showStateOnChange(newState, oldState) {
   if (newState === "LISTENING" && oldState === "IDLE") {
     lastIntent = "";
@@ -123,6 +284,12 @@ function showStateOnChange(newState, oldState) {
   }
   showState(newState);
 }
+
+window.addEventListener("netrasatya-storage-unavailable", () => {
+  window.setTimeout(() => {
+    notice.textContent = t("storage_memory");
+  }, 0);
+});
 
 showState(getState());
 onStateChange(showStateOnChange);
@@ -191,6 +358,7 @@ async function loadStripData() {
       medicinesResponse.json(),
       stringsResponse.json()
     ]);
+    stringsData = strings;
     if (!Array.isArray(medicineData.medicines)
       || medicineData.medicines.length === 0
       || !strings.en) {
@@ -267,7 +435,7 @@ async function runStripRead(frames, gateResult, operation) {
     const name = localizedMedicineName(result.medicine);
     const strength = localizedStrength(result.value, result.unit);
     const languageStrings = stripData.strings[getLang()] || stripData.strings.en;
-    setNotice("strip_result_tpl", {
+    const resultText = t("strip_result_tpl", {
       name,
       strength,
       value: result.value,
@@ -275,6 +443,20 @@ async function runStripRead(frames, gateResult, operation) {
       month: languageStrings.months[month - 1],
       year
     });
+    const now = new Date();
+    pendingCheck = {
+      generic: result.medicine.id,
+      spoken: result.medicine.spoken,
+      spoken_hi: result.medicine.spoken_hi || "",
+      spoken_ta: result.medicine.spoken_ta || "",
+      strength: result.value,
+      unit: result.unit,
+      expiry: result.expiry,
+      dateKey: todayKey(now),
+      timestamp: now.toISOString()
+    };
+    transition(STATES.CONFIRM, "valid strip result");
+    setSpokenNotice(`${resultText} ${t("confirm_prompt")}`, openConfirmWindow, "pass");
   } else if (result.status === "strip_noexpiry" && result.medicine) {
     setNotice(result.status, {
       name: localizedMedicineName(result.medicine),
@@ -326,7 +508,7 @@ async function showOutcome(result, mode, fromCamera, frames, operation) {
   } else {
     await runStripRead(frames, result, operation);
   }
-  if (currentOperation(operation)) finishState();
+  if (currentOperation(operation) && getState() !== STATES.CONFIRM) finishState();
 }
 
 async function runCameraCheck(mode, operation) {
@@ -433,6 +615,11 @@ function startWake() {
 }
 
 function stopCurrentWork() {
+  const wasConfirming = getState() === STATES.CONFIRM;
+  if (wasConfirming) {
+    pendingCheck = null;
+    closeConfirmWindow();
+  }
   operationId += 1;
   window.clearTimeout(torchHoldTimer);
   stopSpeaking();
@@ -487,7 +674,9 @@ async function initialize() {
       } else if (result.intent === "HELP") {
         setNotice("help");
       } else if (result.intent === "DID_I_CHECK") {
-        setNotice("did_none");
+        speakDailySummary().catch((error) => {
+          console.error(error);
+        });
       } else if (result.intent === "CONFIRM") {
         setNotice("confirm_none");
       }
@@ -520,6 +709,18 @@ typed.addEventListener("keydown", (event) => {
 
 document.getElementById("wake").addEventListener("click", startWake);
 document.getElementById("btn-stop").addEventListener("click", stopCurrentWork);
+confirmButton.addEventListener("click", () => {
+  if (getState() !== STATES.CONFIRM) return;
+  initAudio();
+  confirmPendingCheck();
+});
+
+didICheckButton.addEventListener("click", () => {
+  if (getState() !== STATES.IDLE) return;
+  initAudio();
+  clearIntent();
+  submitTyped("did i check");
+});
 
 let previousSpaceAt = 0;
 document.addEventListener("keydown", (event) => {

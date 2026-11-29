@@ -3,7 +3,7 @@ export const CONFIG = {
   noSpeechTimeoutMs: 8000,
   silenceCommitMs: 1800,
   silenceCommitCueMs: 3000,
-  confirmWindowMs: 8000,
+  confirmWindowMs: 6000,
   minConfidence: 0.6,
   failuresBeforeButtons: 2,
   frames: 3,

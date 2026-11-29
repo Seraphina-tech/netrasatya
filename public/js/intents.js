@@ -5,7 +5,14 @@ export const KEYWORDS = Object.freeze({
   CANCEL: ["stop", "band karo", "बंद करो", "நிறுத்து"],
   REPEAT: ["repeat", "dobara"],
   HELP: ["help", "madad"],
-  DID_I_CHECK: ["did i check"],
+  DID_I_CHECK: [
+    "did i check",
+    "what did i check",
+    "check log",
+    "क्या मैंने जाँच की",
+    "मैंने क्या जाँचा",
+    "நான் சரிபார்த்தேனா"
+  ],
   LANG_HI: ["hindi", "हिंदी", "हिन्दी"],
   LANG_TA: ["tamil", "தமிழ்"],
   LANG_EN: ["english", "अंग्रेज़ी", "अंग्रेजी", "ஆங்கிலம்"],
