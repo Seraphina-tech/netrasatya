@@ -1,8 +1,8 @@
 # PROGRESS
-Stage: 3 done (voice input and intents). Code written; commit after the desktop microphone test. Next: stage 4 (camera, gates, floor check).
-Done and working: Prompt 1: docker-compose.yml, .gitignore, .env.example, PROGRESS.md. Prompt 2: skeleton, state machine (state.js), strings loader (output.js), config.js, typed box. Prompt 3: intents.js, input.js, notice area, silence timer, cue words, failure handling, wake by button or double Space, Floor/Strip/Repeat buttons; typed tests and mocked-speech tests passed. The site runs at http://localhost:3000 via docker compose up.
-NOT TESTED: real microphone speech on desktop and phone; real microphone-permission denial; phone layout; HTTPS deploy on Vercel (Checkpoint A); Hindi speech in hi-IN (Checkpoint B); single Space on a focused button after the Prompt 3 Space change.
+Stage: 4 done (camera, gates, floor check).
+Done and working: Prompt 1: docker-compose.yml, .gitignore, .env.example, PROGRESS.md. Prompt 2: skeleton, state machine (state.js), strings loader (output.js), config.js, typed box. Prompt 3: intents.js, input.js, notice area, silence timer, cue words, failure handling, wake by button or double Space, Floor/Strip/Repeat buttons. Prompt 4: camera capture and preview, three-frame gates, floor heuristic, image upload and sample-strip paths, torch handling, #gates results. Browser checks passed for permission-denied handling, Floor/Strip uploads, sample strips, ambiguity notice, button Space activation, double-Space wake, and localhost-only requests. Both generated strips pass: valid (meanLuma 188.4, stdDev 96.2, lapVar 11010.0, glarePct 0.0%, edgePct 20.1%); expired (meanLuma 189.8, stdDev 95.5, lapVar 11051.4, glarePct 0.0%, edgePct 19.5%). The site runs at http://localhost:3000 via docker compose up.
+NOT TESTED: granting camera permission on a real webcam; physical webcam preview, three-frame capture, torch behavior, and covered-camera readings; real microphone speech on desktop or phone; real microphone-permission denial; phone layout; HTTPS deploy on Vercel (Checkpoint A); Hindi speech in hi-IN (Checkpoint B).
 Assumptions I had to make (should be none): none.
 Known bugs: none known.
-Exact next step: Prompt 4 (camera, three-frame capture, gates, floor check, sample strips). Rules R20 to R22 are in docs/SPEC.md section 21.
-Suggested commit message: docs: spec R20-R22, rules, progress
+Exact next step: Prompt 5 after Checkpoint C
+Suggested commit message: feat: camera, gates, floor check (prompt 4)

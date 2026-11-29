@@ -40,6 +40,21 @@ select:focus-visible {
   width: 100%;
 }
 
+.camera-preview {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.camera-preview[hidden] {
+  display: none;
+}
+
+.sample-canvas {
+  max-width: 100%;
+  height: auto;
+}
+
 .highlight {
   outline: 5px solid #b00020;
   outline-offset: 3px;

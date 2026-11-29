@@ -8,6 +8,7 @@ export const CONFIG = {
   failuresBeforeButtons: 2,
   frames: 3,
   frameGapMs: 300,
+  cameraWarmupMs: 700, // (T)
   analysisWidth: 320,
   darkLuma: 40,
   coveredLuma: 15,
