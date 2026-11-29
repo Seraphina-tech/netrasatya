@@ -569,3 +569,18 @@ R28 Inclusive Design System & Executive Visual Polish (Wispr Flow + Google Looko
 
 (d) Verification & Sample Lab (`#testpanel`) & Footer:
     - Style `#testpanel` as a refined bottom diagnostic card with clear button hierarchy, high-contrast green `PASS` / red `FAIL` badges in `#selftest-results`, zero horizontal overflow on `360px`, `375px`, and `430px` viewports, and a subtle trust disclaimer footer (`Prototype, not a medical device.`).
+
+---
+
+R29 Final Repository Audit & Hackathon Submission Readiness (Prompt 9). These win over earlier lines where they conflict.
+
+(a) Scope: Audit the entire repository (`README.md`, `REAL_VS_STANDIN.md`, `PROGRESS.md`, `docs/SPEC.md`, `public/`), verify zero exposed API keys or stray temp artifacts, and polish `README.md` and `REAL_VS_STANDIN.md` so any judge inspecting the GitHub repository or live URL (`https://netrasatya.vercel.app/`) immediately sees the problem, architecture, safety gates, Wispr Flow integration design, real vs. stand-in boundaries, and exact local/mobile run instructions.
+
+(b) `README.md` required sections:
+    1. Project title (**NetraSatya — Vision That Tells You What You Cannot See**), tagline, live Vercel demo link (`https://netrasatya.vercel.app/`), and prototype disclaimer (`Prototype, not a medical device.`).
+    2. Problem & Safety Principles (blind & low-vision medicine-strip verification and obstacle check in India; fail-closed *"Cannot confirm"* over false certainty; zero visual-only wording; high-contrast WCAG AAA + TalkBack ergonomics).
+    3. Architecture & Pipeline (Voice Intent -> Optical Quality Gates [Light, Blur, Glare] -> 3-Frame Burst -> Deterministic OCR & Dosage/Date Parsing -> Multilingual TTS + Earcons + Haptics + Daily Check Log).
+    4. Wispr Flow Integration & Real vs. Stand-In Summary (linking to `REAL_VS_STANDIN.md`).
+    5. How to Run Locally & Verify (1-command static server + clicking **Run self-test** for `11/11 PASS`).
+
+(c) `REAL_VS_STANDIN.md`: Ensure every real component (Web Speech API `en-IN`/`hi-IN`/`ta-IN`, Tesseract.js OCR, deterministic `judgeStrip` & optical gates, Web Audio earcons, Vibration API, `localStorage` log, 10-medicine catalog, `T1–T11` self-test suite) vs. stand-in/client-only boundary (zero embedded API secrets, optional BYOK Wispr Flow field, browser-side Tesseract.js stand-in for server-side vision/Wispr pipeline) is documented honestly and concisely.
