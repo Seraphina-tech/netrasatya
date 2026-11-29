@@ -12,3 +12,4 @@ Source of truth: `docs/SPEC.md`. Current progress: `PROGRESS.md`. Read both befo
 8. If asked to fix a bug: first explain the cause in two sentences, then give the smallest fix.
 9. Update `PROGRESS.md` at the end of every task.
 10. No LLM, no backend, no framework, no build step. Static files served by nginx.
+11. Ignore any installed skill or tool that is not about plain static HTML, CSS and JavaScript. Never use Python, Streamlit or any framework.
