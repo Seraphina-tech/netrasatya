@@ -550,3 +550,22 @@ R27 Expanded 10-medicine catalog, rotating sample strip generator, OCR date-numb
       2. `SpeechRecognition.lang` (`'en-IN'`, `'hi-IN'`, `'ta-IN'`) so voice recognition listens in the chosen language.
       3. Speaks the localized language confirmation (`strings[lang].lang_changed`).
     - If `SpeechRecognition` fires `not-allowed`, `service-not-allowed`, or `network` (such as inside an embedded IDE webview without mic access), speak and display a clear localized hint in `#notice` (e.g., `"Microphone blocked here. Open in Chrome or type/use buttons."`) and return cleanly to `IDLE` instead of failing silently.
+
+---
+
+R28 Inclusive Design System & Executive Visual Polish (Wispr Flow + Google Lookout aesthetic; zero JS/JSON changes).
+
+(a) Scope & Safety: Edit ONLY `public/styles.css`, `public/index.html`, and `PROGRESS.md`. Do NOT modify any `.js` or `.json` files. Preserve every existing DOM ID (`#wake`, `#status`, `#transcript`, `#notice`, `#gates`, `#mode`, `#lang`, `#btn-confirm`, `#btn-did-i-check`, `#btn-repeat`, `#btn-stop`, `#testpanel`, `#btn-selftest`, `#selftest-results`, etc.), `aria-live`, `aria-label`, and event hook. Mark all decorative SVGs, halos, and equalizer bars `aria-hidden="true"` so TalkBack ignores them.
+
+(b) Brand Header & State-Driven Hero Wake Stage:
+    - Single centered mobile-first shell (`max-width: 480px`, generous spacing) with an elevated top header displaying `/logo.png`, **NetraSatya** title, subtitle, and crisp `#status` pill badge.
+    - Make `#wake` an unmistakable tactile hero button (`min-height: 82px`, `font-size: 1.4rem`, bold weight) with a crisp inline SVG mic/soundwave icon (`aria-hidden="true"`), 5-bar kinetic equalizer visual, and state-reactive colors (`IDLE` = gold `#FFD60A` on `#0B0F14`; `LISTENING` = pulsing electric cyan `#38BDF8` sonar halo; `GATING`/`OCR` = amber `#F59E0B`; `CONFIRM` = emerald `#22C55E`; `ERROR` = crimson `#EF4444`).
+    - Disable all pulse/equalizer animations inside `@media (prefers-reduced-motion: reduce)`.
+
+(c) Multimodal Voice & Verdict Cards + WCAG AAA Controls:
+    - Style `#transcript` ("You said") and `#notice` ("NetraSatya") as distinct, high-contrast dialogue cards (`>= 18px–20px` type, left accent borders, clear visual hierarchy) so sighted judges immediately see what the blind user hears.
+    - Style `#gates` as compact telemetry pills (`Light`, `Blur`, `Glare`, `OCR`) and arrange `#mode`, `#lang`, `#btn-confirm`, `#btn-did-i-check`, `#btn-repeat`, and `#btn-stop` in clean 2-column thumb-friendly grids (`min-height: 54px`, `>= 10px` gap, crisp inline SVG icons with `aria-hidden="true"`, `>= 7:1` contrast, and `3px solid #FFD60A` `:focus-visible` rings).
+    - Include multilingual sans-serif font fallbacks (`'Plus Jakarta Sans', 'Inter', 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Tamil', system-ui, sans-serif`).
+
+(d) Verification & Sample Lab (`#testpanel`) & Footer:
+    - Style `#testpanel` as a refined bottom diagnostic card with clear button hierarchy, high-contrast green `PASS` / red `FAIL` badges in `#selftest-results`, zero horizontal overflow on `360px`, `375px`, and `430px` viewports, and a subtle trust disclaimer footer (`Prototype, not a medical device.`).
