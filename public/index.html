@@ -17,6 +17,7 @@
           <div class="brand-copy">
             <h1>NetraSatya</h1>
             <p>Medicine &amp; Obstacle Voice Guard</p>
+            <span class="trust-tag" aria-hidden="true">FAIL-CLOSED &bull; OFFLINE READY</span>
           </div>
         </div>
         <div id="status" class="status-pill" aria-live="off"></div>
@@ -59,6 +60,7 @@
 
       <div class="controls">
         <div class="field">
+          <span class="selector-micro-label" aria-hidden="true">LANGUAGE</span>
           <label for="lang">Language</label>
           <select id="lang">
             <option value="en">English</option>
@@ -67,6 +69,7 @@
           </select>
         </div>
         <div class="field">
+          <span class="selector-micro-label" aria-hidden="true">SCAN MODE</span>
           <label for="mode">Mode</label>
           <select id="mode">
             <option value="floor">Floor</option>
@@ -99,9 +102,12 @@
         </button>
       </div>
 
-      <section id="gates" aria-live="off">
-        <h2>Gates</h2>
-      </section>
+      <div class="scanner-stage">
+        <section id="gates" aria-live="off">
+          <h2>Gates</h2>
+        </section>
+        <span class="scanner-overlay" aria-hidden="true"></span>
+      </div>
 
       <section id="testpanel" aria-live="off">
         <h2>Test panel</h2>
@@ -111,6 +117,7 @@
         <button type="button">Generate expired sample strip</button>
         <button id="btn-selftest" type="button">Run self-test</button>
         <div id="selftest-results" aria-live="off"></div>
+        <span class="sample-viewfinder" aria-hidden="true"></span>
       </section>
 
       <section>
