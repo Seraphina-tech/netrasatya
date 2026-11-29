@@ -146,3 +146,21 @@ export function clearChecks() {
     notifyStorageUnavailable();
   }
 }
+
+export function clearChecksForDate(dateKey = todayKey()) {
+  memoryChecks = memoryChecks.filter((entry) => entry.dateKey !== dateKey);
+  const stored = readStoredChecks();
+  if (!stored.available) return;
+
+  const remaining = stored.entries.filter((entry) => entry.dateKey !== dateKey);
+  try {
+    if (remaining.length) {
+      globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(remaining));
+    } else {
+      globalThis.localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch (error) {
+    console.warn("Could not clear the daily check log.", error);
+    notifyStorageUnavailable();
+  }
+}

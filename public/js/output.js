@@ -178,7 +178,10 @@ export function speak(text, lang = "en", onEnd = null) {
   try {
     const utterance = new Utterance(spokenText);
     utterance.lang = speechLocales[spokenLang];
-    utterance.rate = 0.95;
+    const speechRate = typeof document === "undefined"
+      ? 1.0
+      : parseFloat(document.getElementById("speech-rate")?.value) || 1.0;
+    utterance.rate = speechRate;
     utterance.onend = finish;
     utterance.onerror = finish;
     let voices = [];

@@ -416,6 +416,7 @@ label {
 
 .controls button {
   min-height: 56px;
+  align-self: start;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -940,14 +941,98 @@ body:has(#btn-confirm:not(:disabled)) #wake {
   box-shadow: var(--surface-shadow), 0 0 24px rgba(255, 214, 10, 0.1);
 }
 
-body:has(#btn-confirm:not(:disabled)) .notice-card {
-  --verdict-color: var(--emerald);
-  box-shadow: var(--surface-shadow), 0 0 24px rgba(34, 197, 94, 0.12);
+#notice[data-verdict="confirmed"] {
+  border-left: 3px solid #22C55E;
+  box-shadow: -8px 0 18px -12px #22C55E;
 }
 
-body:has(#gates p:nth-of-type(2)):has(#btn-confirm:disabled) .notice-card {
-  --verdict-color: var(--amber);
-  box-shadow: var(--surface-shadow), 0 0 24px rgba(245, 158, 11, 0.1);
+#notice[data-verdict="warn"] {
+  border-left: 3px solid #F59E0B;
+  box-shadow: -8px 0 18px -12px #F59E0B;
+}
+
+#notice[data-verdict="danger"] {
+  border-left: 3px solid #EF4444;
+  box-shadow: -8px 0 18px -12px #EF4444;
+}
+
+.notice-card:has(#notice[data-verdict="confirmed"]) {
+  --verdict-color: #22C55E;
+  box-shadow: var(--surface-shadow), 0 0 24px rgba(34, 197, 94, 0.16);
+}
+
+.notice-card:has(#notice[data-verdict="warn"]) {
+  --verdict-color: #F59E0B;
+  box-shadow: var(--surface-shadow), 0 0 24px rgba(245, 158, 11, 0.14);
+}
+
+.notice-card:has(#notice[data-verdict="danger"]) {
+  --verdict-color: #EF4444;
+  box-shadow: var(--surface-shadow), 0 0 24px rgba(239, 68, 68, 0.16);
+}
+
+.dose-log-card {
+  min-width: 0;
+  border-color: rgba(148, 163, 184, 0.34);
+  border-top-color: rgba(203, 213, 225, 0.4);
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+}
+
+.dose-log-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dose-log-heading h2 {
+  min-width: 0;
+  flex: 1 1 160px;
+  margin: 0;
+  color: #E2E8F0;
+  font-size: 12px;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+}
+
+#btn-clear-log {
+  width: auto;
+  min-height: 56px;
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-color: rgba(203, 213, 225, 0.38);
+  background: #263449;
+  font-size: 14px;
+}
+
+#dose-log {
+  min-width: 0;
+  color: #F8FAFC;
+  font-size: 15px;
+}
+
+#dose-log p,
+.dose-log-list {
+  margin: 0;
+}
+
+.dose-log-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.dose-log-list li {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(203, 213, 225, 0.2);
+  border-radius: 12px;
+  color: #F8FAFC;
+  background: rgba(2, 6, 23, 0.38);
+  overflow-wrap: anywhere;
 }
 
 .scanner-stage {

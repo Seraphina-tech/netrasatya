@@ -18,13 +18,23 @@ import { closeCamera, captureFrames, frameFromFile, openCamera, torchSupported, 
 import { evaluateFrames } from "./gates.js";
 import { initOcr, readFrame, judgeStrip } from "./ocr.js";
 import { generateSampleStrip, runSelfTests, setSampleMedicines } from "./selftest.js";
-import { appendCheck, formatChecksSummary, getChecksForDate, todayKey } from "./log.js";
+import {
+  appendCheck,
+  clearChecksForDate,
+  formatChecksSummary,
+  getChecksForDate,
+  todayKey
+} from "./log.js";
 
 const status = document.getElementById("status");
 const transcript = document.getElementById("transcript");
 const typed = document.getElementById("typed");
 const notice = document.getElementById("notice");
 const langSelector = document.getElementById("lang");
+const speechRateSelect = document.getElementById("speech-rate");
+const doseLog = document.getElementById("dose-log");
+const doseLogHeading = document.getElementById("dose-log-heading");
+const clearLogButton = document.getElementById("btn-clear-log");
 const wisprKeyInput = document.getElementById("wispr-key");
 const wisprNote = wisprKeyInput.nextElementSibling;
 const confirmButton = document.getElementById("btn-confirm");
@@ -100,6 +110,55 @@ const uncertainKeys = new Set([
   "speech_unsupported"
 ]);
 
+const dangerNoticeKeys = new Set(["floor_edge", "floor_blocked", "strip_expired"]);
+const confirmedNoticeKeys = new Set([
+  "strip_result",
+  "strip_result_tpl",
+  "floor_clear",
+  "confirmed_logged",
+  "confirm_logged"
+]);
+const gateNoticeKeys = new Set([
+  "gate_covered",
+  "gate_dark_floor",
+  "gate_dark_strip",
+  "gate_dark",
+  "gate_blur",
+  "gate_glare",
+  "gate_framing",
+  "gate_far"
+]);
+
+function matchesTranslatedNotice(text, keys) {
+  return [...keys].some((key) => t(key) === text);
+}
+
+function noticeVerdict(text, key = "") {
+  if (dangerNoticeKeys.has(key)
+    || matchesTranslatedNotice(text, dangerNoticeKeys)
+    || /\b(expired|obstacle|hazard)\b|path\b[^.]*\bblocked\b|\bblocked\b[^.]*\bpath\b|possible edge|edge or step|समाप्त हो चुकी|किनारा या सीढ़ी|रास्ता रुका|காலாவதியாகிவிட்ட|ஓரம் அல்லது படி|பாதை தடை/i.test(text)) {
+    return "danger";
+  }
+  if (uncertainKeys.has(key)
+    || gateNoticeKeys.has(key)
+    || matchesTranslatedNotice(text, uncertainKeys)
+    || matchesTranslatedNotice(text, gateNoticeKeys)
+    || /cannot confirm|move closer|add light|hold steady in good light|microphone blocked|microphone is not available|पुष्टि नहीं|पास लाएँ|रोशनी कम|உறுதிப்படுத்த முடியவில்லை|அருகில் கொண்டு வரவும்|வெளிச்சம் குறைவாக/i.test(text)) {
+    return "warn";
+  }
+  if (confirmedNoticeKeys.has(key)
+    || matchesTranslatedNotice(text, confirmedNoticeKeys)
+    || /\b(valid|verified|confirmed|logged for today|no edge detected|clear path|checked today)\b|आज के लिए दर्ज|आगे कोई किनारा नहीं मिला|இன்றுக்காக பதிவு|முன்னால் ஓரம் எதுவும் கண்டறியப்படவில்லை/i.test(text)) {
+    return "confirmed";
+  }
+  return "";
+}
+
+function setNoticeText(text, key = "") {
+  notice.textContent = text;
+  notice.dataset.verdict = noticeVerdict(String(text), key);
+}
+
 function showState(state) {
   status.textContent = `${state}${lastIntent ? ` · Intent: ${lastIntent}` : ""}`;
   confirmButton.disabled = selftestRunning || state !== STATES.CONFIRM;
@@ -116,10 +175,66 @@ function applyLanguage() {
   document.getElementById("wake").setAttribute("aria-label", `${t("ui_wake")} NetraSatya`);
   modeSelector.querySelector('option[value="floor"]').textContent = t("ui_mode_floor");
   modeSelector.querySelector('option[value="strip"]').textContent = t("ui_mode_strip");
+  document.getElementById("speech-rate-label").textContent = t("ui_speech_rate").toUpperCase();
+  speechRateSelect.setAttribute("aria-label", t("ui_speech_rate"));
+  speechRateSelect.querySelector('option[value="0.85"]').textContent = t("speech_rate_slow");
+  speechRateSelect.querySelector('option[value="1.0"]').textContent = t("speech_rate_normal");
+  speechRateSelect.querySelector('option[value="1.25"]').textContent = t("speech_rate_fast");
+  doseLogHeading.textContent = t("dose_log_title");
+  clearLogButton.textContent = t("dose_log_clear");
+  clearLogButton.setAttribute("aria-label", t("dose_log_clear"));
   wisprNote.textContent = t("ui_wispr_note");
   sampleButtons[0].textContent = t("ui_sample_strip");
   sampleButtons[1].textContent = t("ui_sample_expired");
   sampleButtons[2].textContent = t("ui_self_test");
+  renderDoseLog();
+}
+
+function renderDoseLog() {
+  const entries = getChecksForDate(todayKey());
+  doseLog.replaceChildren();
+  if (!entries.length) {
+    const emptyMessage = document.createElement("p");
+    emptyMessage.textContent = t("dose_log_empty");
+    doseLog.append(emptyMessage);
+    return;
+  }
+
+  const language = getLang();
+  const languageData = stringsData?.[language] || stringsData?.en;
+  const units = languageData?.units || {};
+  const medicines = stripData?.medicines || [];
+  const list = document.createElement("ul");
+  list.className = "dose-log-list";
+  const sortedEntries = [...entries].sort((first, second) => {
+    const firstTime = Date.parse(first.timestamp);
+    const secondTime = Date.parse(second.timestamp);
+    return (Number.isFinite(secondTime) ? secondTime : 0)
+      - (Number.isFinite(firstTime) ? firstTime : 0);
+  });
+
+  for (const entry of sortedEntries) {
+    const medicine = medicines.find((item) => item.id === entry.generic);
+    const name = entry[`spoken_${language}`]
+      || medicine?.[`spoken_${language}`]
+      || entry.spoken
+      || medicine?.spoken
+      || entry.generic;
+    const unit = units[entry.unit] || entry.unit || "";
+    const strength = [entry.strength, unit]
+      .filter((part) => part !== undefined && part !== "")
+      .join(" ");
+    const item = document.createElement("li");
+    item.textContent = t("dose_log_item", {
+      time: entry.timeLabel || "",
+      name,
+      strength,
+      expiry: entry.expiry || ""
+    });
+    list.append(item);
+  }
+
+  doseLog.append(list);
 }
 
 function speakNotice(text, onEnd) {
@@ -133,7 +248,7 @@ function speakNotice(text, onEnd) {
 
 function setNotice(key, vars = {}, onEnd = null) {
   const text = t(key, vars);
-  notice.textContent = text;
+  setNoticeText(text, key);
   if (key === "strip_result" || key === "strip_result_tpl") {
     playEarcon("pass");
     pulse([60, 40, 60]);
@@ -164,8 +279,8 @@ function changeLanguage(language) {
   }
 }
 
-function setSpokenNotice(text, onEnd = null, cue = null) {
-  notice.textContent = text;
+function setSpokenNotice(text, onEnd = null, cue = null, noticeKey = "") {
+  setNoticeText(text, noticeKey);
   if (cue) {
     playEarcon(cue);
     pulse(cue === "pass" ? [60, 40, 60] : [120, 60, 120]);
@@ -216,6 +331,7 @@ function confirmPendingCheck() {
   pendingCheck = null;
   closeConfirmWindow();
   appendCheck(entry, new Date());
+  renderDoseLog();
   transition(STATES.IDLE, "check logged");
   playEarcon("pass");
   pulse([60, 40, 60]);
@@ -226,7 +342,7 @@ function startConfirmRecognition() {
   if (!confirmWindowOpen || !pendingCheck || confirmRecognitionDisabled || getState() !== STATES.CONFIRM) return;
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
-    notice.textContent = t("error_mic");
+    setNoticeText(t("error_mic"), "error_mic");
     return;
   }
 
@@ -273,7 +389,7 @@ function startConfirmRecognition() {
   } catch (error) {
     if (confirmRecognition === recognition) confirmRecognition = undefined;
     confirmRecognitionDisabled = true;
-    notice.textContent = t("error_mic");
+    setNoticeText(t("error_mic"), "error_mic");
     console.error(error);
   }
 }
@@ -297,13 +413,14 @@ async function speakDailySummary() {
     stringsData = strings;
   }
   const entries = getChecksForDate(todayKey());
+  renderDoseLog();
   const summary = formatChecksSummary(
     entries,
     getLang(),
     strings,
     stripData ? stripData.medicines : []
   );
-  notice.textContent = summary;
+  setNoticeText(summary, entries.length ? "confirmed_logged" : "");
   if (entries.length) {
     playEarcon("pass");
     pulse([60, 40, 60]);
@@ -324,7 +441,7 @@ function showStateOnChange(newState, oldState) {
 
 window.addEventListener("netrasatya-storage-unavailable", () => {
   window.setTimeout(() => {
-    notice.textContent = t("storage_memory");
+    setNoticeText(t("storage_memory"), "storage_memory");
   }, 0);
 });
 
@@ -421,6 +538,7 @@ function startOcr() {
   ocrReadyPromise = Promise.all([initOcr(), loadStripData()])
     .then(([ready, data]) => {
       stripData = data;
+      renderDoseLog();
       const available = ready && data !== null;
       ocrStatusLine.textContent = `OCR: ${available ? "ready" : "unavailable"}`;
       return available;
@@ -497,7 +615,7 @@ async function runStripRead(frames, gateResult, operation) {
       timestamp: now.toISOString()
     };
     transition(STATES.CONFIRM, "valid strip result");
-    setSpokenNotice(`${resultText} ${t("confirm_prompt")}`, openConfirmWindow, "pass");
+    setSpokenNotice(`${resultText} ${t("confirm_prompt")}`, openConfirmWindow, "pass", "strip_result_tpl");
   } else if (result.status === "strip_noexpiry" && result.medicine) {
     setNotice(result.status, {
       name: localizedMedicineName(result.medicine),
@@ -680,12 +798,12 @@ async function startSelfTest() {
     const results = await runSelfTests();
     const passed = renderSelfTestResults(results);
     const summary = `Self-test complete: ${passed} of 11 passed.`;
-    notice.textContent = summary;
+    setNoticeText(summary);
     playEarcon(passed === 11 ? "pass" : "uncertain");
     speak(summary, "en");
   } catch (error) {
     console.error(error);
-    notice.textContent = `Self-test failed: ${error.message}`;
+    setNoticeText(`Self-test failed: ${error.message}`);
   } finally {
     selftestRunning = false;
     controls.forEach((element, index) => {
@@ -765,6 +883,7 @@ async function initialize() {
       } else if (result.intent === "HELP") {
         setNotice("help");
       } else if (result.intent === "DID_I_CHECK") {
+        renderDoseLog();
         speakDailySummary().catch((error) => {
           console.error(error);
         });
@@ -773,7 +892,7 @@ async function initialize() {
       }
     },
     onNotice(text, onEnd) {
-      notice.textContent = text;
+      setNoticeText(text);
       speakNotice(text, onEnd);
     },
     onFocusButtons() {
@@ -797,6 +916,11 @@ typed.addEventListener("keydown", (event) => {
 
 document.getElementById("wake").addEventListener("click", startWake);
 document.getElementById("btn-stop").addEventListener("click", stopCurrentWork);
+clearLogButton.addEventListener("click", () => {
+  clearChecksForDate(todayKey());
+  renderDoseLog();
+  setNotice("dose_log_cleared");
+});
 confirmButton.addEventListener("click", () => {
   if (getState() !== STATES.CONFIRM) return;
   initAudio();
@@ -807,6 +931,7 @@ didICheckButton.addEventListener("click", () => {
   if (getState() !== STATES.IDLE) return;
   initAudio();
   clearIntent();
+  renderDoseLog();
   submitTyped("did i check");
 });
 

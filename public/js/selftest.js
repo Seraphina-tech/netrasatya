@@ -376,6 +376,18 @@ async function testDailyLog(data) {
     assert(corruptCount === 0 && mockStorage.getItem(CHECKS_KEY) === null,
       "Corrupt log handling or cleanup failed.");
 
+    const previousDate = new Date(now);
+    previousDate.setDate(previousDate.getDate() - 1);
+    mockStorage.setItem(CHECKS_KEY, JSON.stringify([
+      { ...saved, id: "previous-date", dateKey: testLog.todayKey(previousDate) },
+      { ...saved, id: "current-date", dateKey: testLog.todayKey(now) }
+    ]));
+    testLog.clearChecksForDate(testLog.todayKey(now));
+    const remaining = JSON.parse(mockStorage.getItem(CHECKS_KEY));
+    assert(remaining.length === 1 && remaining[0].dateKey === testLog.todayKey(previousDate),
+      "Clearing today's log removed a previous day's check.");
+    testLog.clearChecks();
+
     setLang(originalLanguage === "hi" ? "ta" : "hi");
     setLang(originalLanguage);
     assert(getLang() === originalLanguage, "Active language was not restored.");
