@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
@@ -6,44 +6,82 @@
     <title>NetraSatya</title>
     <link rel="stylesheet" href="styles.css">
     <script type="module" src="js/main.js"></script>
-  </head>
+    <link rel="icon" href="/logo.png" type="image/png">
+  <link rel="apple-touch-icon" href="/logo.png">
+</head>
   <body>
-    <main>
-      <label for="lang">Language</label>
-      <select id="lang">
-        <option value="en">English</option>
-        <option value="hi">हिन्दी</option>
-        <option value="ta">தமிழ்</option>
-      </select>
+    <main class="app-shell">
+      <header class="brand-header">
+        <div class="brand">
+          <img class="brand-logo" src="/logo.png" alt="" aria-hidden="true">
+          <div class="brand-copy">
+            <h1>NetraSatya</h1>
+            <p>Voice in Motion</p>
+          </div>
+        </div>
+        <div id="status" class="status-pill" aria-live="off"></div>
+      </header>
 
-      <button id="wake" type="button" aria-label="Wake NetraSatya">Wake</button>
+      <button id="wake" class="wake-button" type="button" aria-label="Wake NetraSatya">
+        <span class="wake-halo" aria-hidden="true"></span>
+        <svg class="wake-mic" aria-hidden="true" viewBox="0 0 24 24" fill="none">
+          <rect x="9" y="3" width="6" height="12" rx="3" stroke="currentColor" stroke-width="2"></rect>
+          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+        <span class="wake-label">Wake</span>
+        <span class="equalizer" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </span>
+      </button>
 
-      <section>
-        <h1>Status</h1>
-        <div id="status" aria-live="off"></div>
-      </section>
-
-      <section>
+      <section class="dialogue-card transcript-card">
         <h2>Transcript</h2>
         <div id="transcript" aria-live="off"></div>
+      </section>
+
+      <section class="dialogue-card notice-card">
+        <h2>NetraSatya</h2>
         <p id="notice" aria-live="off"></p>
       </section>
 
-      <section>
+      <section class="typed-card">
         <label for="typed">Type a message</label>
         <div class="typed-controls">
           <input id="typed" type="text">
-          <button id="send" type="button">Send</button>
+          <button id="send" type="button">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+              <path d="m4 5 16 7-16 7 3-7-3-7Zm3 7h13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span>Send</span>
+          </button>
         </div>
       </section>
 
       <div class="controls">
-        <button id="btn-floor" type="button">Floor</button>
-        <button id="btn-strip" type="button">Strip</button>
-        <button id="btn-repeat" type="button">Repeat</button>
-        <button id="btn-confirm" type="button" disabled>Confirm</button>
-        <button id="btn-did-i-check" type="button">Did I check?</button>
-        <button id="btn-stop" type="button">Stop</button>
+        <button id="btn-floor" type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>
+          <span>Floor</span>
+        </button>
+        <button id="btn-strip" type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="12" rx="2" stroke="currentColor" stroke-width="2"></rect><path d="M8 6v12M16 6v12" stroke="currentColor" stroke-width="2"></path></svg>
+          <span>Strip</span>
+        </button>
+        <button id="btn-repeat" type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M20 11a8 8 0 1 1-2.3-5.7L20 7.6M20 3v4.6h-4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <span>Repeat</span>
+        </button>
+        <button id="btn-confirm" type="button" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <span>Confirm</span>
+        </button>
+        <button id="btn-did-i-check" type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"></circle><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+          <span>Did I check?</span>
+        </button>
+        <button id="btn-stop" type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="7" y="7" width="10" height="10" rx="1" stroke="currentColor" stroke-width="2"></rect></svg>
+          <span>Stop</span>
+        </button>
       </div>
 
       <section id="gates" aria-live="off">
@@ -52,11 +90,23 @@
 
       <section id="testpanel" aria-live="off">
         <h2>Test panel</h2>
-        <label for="mode">Mode</label>
-        <select id="mode">
-          <option value="floor">Floor</option>
-          <option value="strip">Strip</option>
-        </select>
+        <div class="selector-grid">
+          <div class="field">
+            <label for="lang">Language</label>
+            <select id="lang">
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+              <option value="ta">தமிழ்</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mode">Mode</label>
+            <select id="mode">
+              <option value="floor">Floor</option>
+              <option value="strip">Strip</option>
+            </select>
+          </div>
+        </div>
         <label for="image-file">Image</label>
         <input id="image-file" type="file" accept="image/*">
         <button type="button">Generate sample strip</button>
