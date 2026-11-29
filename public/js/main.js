@@ -4,6 +4,7 @@ import { initInput, submitTyped, wake, setWisprKey } from "./input.js";
 import { CONFIG } from "./config.js";
 import { closeCamera, captureFrames, frameFromFile, openCamera, torchSupported, setTorch } from "./camera.js";
 import { evaluateFrames } from "./gates.js";
+import { initOcr, readFrame, judgeStrip } from "./ocr.js";
 import { generateSampleStrip } from "./selftest.js";
 
 const status = document.getElementById("status");
@@ -15,6 +16,9 @@ const wisprNote = wisprKeyInput.nextElementSibling;
 let lastIntent = "";
 let cameraOpen = false;
 let torchHoldTimer;
+let ocrStatusLine;
+let ocrReadyPromise;
+let stripData;
 const gatesHeading = document.querySelector("#gates h2");
 const modeSelector = document.getElementById("mode");
 const imageFile = document.getElementById("image-file");
@@ -42,7 +46,7 @@ function clearHighlight() {
   document.getElementById("btn-floor").classList.remove("highlight");
 }
 
-function showGateResult(result, mode) {
+function showGateResult(result, mode, stripResult, frameResults) {
   const readingsLine = document.createElement("p");
   readingsLine.textContent = [
     `meanLuma: ${result.readings.meanLuma.toFixed(1)}`,
@@ -53,25 +57,130 @@ function showGateResult(result, mode) {
   ].join(", ");
 
   const verdictLine = document.createElement("p");
+  const lines = [gatesHeading, readingsLine];
   if (!result.pass) {
     verdictLine.textContent = `Verdict: FAIL ${result.key}`;
-  } else if (mode === "strip") {
-    verdictLine.textContent = "Verdict: PASS (strip: gates only)";
-  } else {
+    lines.push(verdictLine);
+  } else if (mode === "floor") {
     verdictLine.textContent = `Verdict: PASS (floor: ${result.floor})`;
+    lines.push(verdictLine);
+  } else if (stripResult) {
+    verdictLine.textContent = `Verdict: ${stripResult.status}`;
+    lines.push(verdictLine);
+    if (stripResult.status === "strip_result" || stripResult.status === "strip_expired") {
+      const readLine = document.createElement("p");
+      readLine.textContent = `Read: ${stripResult.medicine.display} ${stripResult.value} ${stripResult.unit}, expiry ${stripResult.expiry}`;
+      lines.push(readLine);
+    }
+
+    const confidenceLine = document.createElement("p");
+    confidenceLine.textContent = `Lowest digit confidence: ${stripResult.minDigitConf === null ? "none" : stripResult.minDigitConf}`;
+    lines.push(confidenceLine);
+
+    const firstFrameText = frameResults[0] ? frameResults[0].text.slice(0, 200) : "";
+    const ocrTextLine = document.createElement("p");
+    ocrTextLine.textContent = `OCR text: ${firstFrameText.replace(/\r?\n/g, " | ")}`;
+    lines.push(ocrTextLine);
   }
-  document.getElementById("gates").replaceChildren(gatesHeading, readingsLine, verdictLine);
+
+  if (ocrStatusLine) lines.push(ocrStatusLine);
+  document.getElementById("gates").replaceChildren(...lines);
 }
 
 function setNotice(key) {
   notice.textContent = t(key);
 }
 
+async function loadStripData() {
+  try {
+    const [medicinesResponse, stringsResponse] = await Promise.all([
+      fetch("./data/medicines.json"),
+      fetch("./data/strings.json")
+    ]);
+    if (!medicinesResponse.ok || !stringsResponse.ok) {
+      console.error(medicinesResponse, stringsResponse);
+      return null;
+    }
+    const [medicineData, strings] = await Promise.all([
+      medicinesResponse.json(),
+      stringsResponse.json()
+    ]);
+    if (!Array.isArray(medicineData.medicines)
+      || medicineData.medicines.length === 0
+      || !strings.en) {
+      console.error(medicineData, strings);
+      return null;
+    }
+    return { medicines: medicineData.medicines, strings: strings.en };
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+function startOcr() {
+  ocrStatusLine = document.createElement("p");
+  ocrStatusLine.textContent = "OCR: loading";
+  document.getElementById("gates").append(ocrStatusLine);
+
+  ocrReadyPromise = Promise.all([initOcr(), loadStripData()])
+    .then(([ready, data]) => {
+      stripData = data;
+      const available = ready && data !== null;
+      ocrStatusLine.textContent = `OCR: ${available ? "ready" : "unavailable"}`;
+      return available;
+    });
+}
+
 function finishState() {
   transition(STATES.IDLE, "check complete");
 }
 
-async function showOutcome(result, mode, fromCamera) {
+async function runStripRead(frames, gateResult) {
+  let timeoutId;
+  const timeout = new Promise((resolve) => {
+    timeoutId = window.setTimeout(() => resolve(null), CONFIG.ocrReadTimeoutMs);
+  });
+  const read = (async () => {
+    if (!await ocrReadyPromise) return null;
+
+    const uniqueFrames = [...new Set(frames)];
+    const resultsByFrame = new Map();
+    for (const frame of uniqueFrames) {
+      resultsByFrame.set(frame, await readFrame(frame));
+    }
+    return frames.map((frame) => resultsByFrame.get(frame));
+  })();
+
+  let frameResults;
+  try {
+    frameResults = await Promise.race([read, timeout]);
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+  if (!frameResults) frameResults = [null];
+
+  const result = judgeStrip(frameResults, stripData ? stripData.medicines : [], new Date());
+  showGateResult(gateResult, "strip", result, frameResults);
+  if (result.status === "strip_result") {
+    const [year, month] = result.expiry.split("-").map(Number);
+    notice.textContent = t("strip_result", {
+      name: result.medicine.display,
+      value: result.value,
+      unit: stripData.strings.units[result.unit],
+      month: stripData.strings.months[month - 1],
+      year
+    });
+  } else {
+    setNotice(result.status);
+  }
+}
+
+async function showOutcome(result, mode, fromCamera, frames) {
+  if (result.pass && mode === "strip" && fromCamera) {
+    await closeCamera();
+    cameraOpen = false;
+  }
   showGateResult(result, mode);
   if (!result.pass) {
     if (fromCamera && mode === "floor" && result.key === "gate_dark_floor") {
@@ -102,9 +211,8 @@ async function showOutcome(result, mode, fromCamera) {
       await closeCamera();
       cameraOpen = false;
     }
-  } else if (fromCamera) {
-    await closeCamera();
-    cameraOpen = false;
+  } else {
+    await runStripRead(frames, result);
   }
   finishState();
 }
@@ -120,7 +228,7 @@ async function runCameraCheck(mode) {
     cameraOpen = true;
     const frames = await captureFrames(CONFIG.frames, CONFIG.frameGapMs);
     transition(STATES.GATING, "camera frames captured");
-    await showOutcome(evaluateFrames(frames, mode), mode, true);
+    await showOutcome(evaluateFrames(frames, mode), mode, true, frames);
   } catch (error) {
     await closeCamera();
     cameraOpen = false;
@@ -134,7 +242,8 @@ async function runCameraCheck(mode) {
 async function runImageCheck(frame, mode) {
   try {
     transition(STATES.GATING, "image ready");
-    await showOutcome(evaluateFrames(new Array(CONFIG.frames).fill(frame), mode), mode, false);
+    const frames = new Array(CONFIG.frames).fill(frame);
+    await showOutcome(evaluateFrames(frames, mode), mode, false, frames);
   } catch (error) {
     setNotice("cam_error");
     finishState();
@@ -181,6 +290,7 @@ function handleSample(kind) {
 
 async function initialize() {
   await loadStrings();
+  startOcr();
   initInput({
     onTranscript(text) {
       transcript.textContent = text;

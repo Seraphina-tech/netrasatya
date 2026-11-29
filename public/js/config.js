@@ -24,6 +24,7 @@ export const CONFIG = {
   floorGradMin: 60,
   floorRowsMin: 3,
   ocrDigitMinConf: 90,
+  ocrReadTimeoutMs: 45000, // (T) the longest a strip read may wait for OCR (including waiting for OCR to finish loading) before the result is ocr_unavailable
   torchHoldMs: 20000,
   wakeBeepHz: 880,
   wakeBeepMs: 150,

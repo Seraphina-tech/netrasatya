@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "medicines": [
+    {
+      "id": "paracetamol",
+      "display": "Paracetamol",
+      "names": ["paracetamol"],
+      "strengths": [
+        { "value": 500, "unit": "mg" },
+        { "value": 650, "unit": "mg" }
+      ],
+      "status": "sample, needs pharmacist review"
+    },
+    {
+      "id": "pantoprazole",
+      "display": "Pantoprazole",
+      "names": ["pantoprazole"],
+      "strengths": [
+        { "value": 40, "unit": "mg" }
+      ],
+      "status": "sample, needs pharmacist review"
+    },
+    {
+      "id": "tranexamic-acid",
+      "display": "Tranexamic acid",
+      "names": ["tranexamic"],
+      "strengths": [
+        { "value": 500, "unit": "mg" }
+      ],
+      "status": "sample, needs pharmacist review"
+    },
+    {
+      "id": "mefenamic-acid",
+      "display": "Mefenamic acid",
+      "names": ["mefenamic"],
+      "strengths": [
+        { "value": 500, "unit": "mg" }
+      ],
+      "status": "sample, needs pharmacist review"
+    },
+    {
+      "id": "gabapentin",
+      "display": "Gabapentin",
+      "names": ["gabapentin"],
+      "strengths": [
+        { "value": 100, "unit": "mg" }
+      ],
+      "status": "sample, needs pharmacist review"
+    }
+  ]
+}
