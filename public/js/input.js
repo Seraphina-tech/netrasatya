@@ -144,9 +144,11 @@ function startAdapter() {
           adapterErrorSeen = true;
           return;
         }
-        if (errorName === "not-allowed" || errorName === "service-not-allowed") {
+        if (["not-allowed", "service-not-allowed", "network"].includes(errorName)) {
+          failureCount = 0;
+          resetTranscript();
           finishListening();
-          handlers.onNotice?.(t("perm_denied"));
+          handlers.onNotice?.(t("mic_blocked"));
           transition(STATES.IDLE, "microphone permission denied");
           return;
         }
@@ -171,13 +173,13 @@ function startAdapter() {
     adapterRunning = true;
     resetNoSpeechTimer(currentSession);
   } catch (error) {
-    if (error.name === "NotAllowedError" || error.name === "SecurityError") {
+    if (["NotAllowedError", "SecurityError", "ServiceNotAllowedError", "NetworkError"].includes(error.name)) {
       finishListening();
-      handlers.onNotice?.(t("perm_denied"));
+      handlers.onNotice?.(t("mic_blocked"));
       transition(STATES.IDLE, "microphone permission denied");
     } else if (error.message === "Speech recognition is not supported.") {
       finishListening();
-      handlers.onNotice?.("Speech not supported in this browser. Use the typed box.");
+      handlers.onNotice?.(t("speech_unsupported"));
       transition(STATES.IDLE, "speech recognition unavailable");
     } else {
       finishListening();
@@ -316,7 +318,7 @@ export function wake() {
   stopSpeaking();
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
-    handlers.onNotice?.("Speech not supported in this browser. Use the typed box.");
+    handlers.onNotice?.(t("speech_unsupported"));
     return;
   }
 

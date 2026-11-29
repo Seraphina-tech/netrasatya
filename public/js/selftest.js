@@ -14,8 +14,47 @@ import {
 } from "./output.js";
 
 const CHECKS_KEY = "netrasatya.checks.v1";
+const SAMPLE_MEDICINE_ORDER = [
+  "paracetamol",
+  "azithromycin",
+  "amoxicillin",
+  "cetirizine",
+  "pantoprazole",
+  "ibuprofen",
+  "metformin",
+  "atorvastatin",
+  "amlodipine",
+  "aspirin"
+];
+let sampleMedicines = [];
+let sampleRotation = 0;
 
-export function generateSampleStrip(kind) {
+export function setSampleMedicines(medicines) {
+  if (!Array.isArray(medicines) || medicines.length === 0) {
+    throw new Error("Medicine catalog is unavailable for sample strips.");
+  }
+  sampleMedicines = SAMPLE_MEDICINE_ORDER.map((generic) => (
+    medicines.find((medicine) => (medicine.generic || medicine.id) === generic)
+  ));
+  if (sampleMedicines.some((medicine) => !medicine)) {
+    throw new Error("Required sample medicines are missing from the catalog.");
+  }
+  sampleRotation = 0;
+}
+
+export function generateSampleStrip(kind = "valid", index = null) {
+  if (sampleMedicines.length === 0) {
+    throw new Error("Medicine catalog is not loaded.");
+  }
+  const medicineIndex = index === null
+    ? sampleRotation++ % sampleMedicines.length
+    : ((index % sampleMedicines.length) + sampleMedicines.length) % sampleMedicines.length;
+  const medicine = sampleMedicines[medicineIndex];
+  const firstStrength = medicine.strengths[0];
+  const strength = typeof firstStrength === "number" ? firstStrength : firstStrength.value;
+  const unit = typeof firstStrength === "number" ? medicine.unit : firstStrength.unit;
+  const expiry = kind === "expired" ? "EXP.FEB.2024" : "EXP.MAR.2029";
+  const manufacturing = kind === "expired" ? "MFG.JAN.2023" : "MFG.APR.2026";
   const canvas = document.createElement("canvas");
   canvas.width = 1280;
   canvas.height = 720;
@@ -24,18 +63,18 @@ export function generateSampleStrip(kind) {
   context.fillRect(0, 0, canvas.width, canvas.height);
 
   const lines = [
-    "PARACETAMOL TABLETS IP",
-    "500 mg",
-    kind === "expired" ? "MFG.JAN.2023" : "MFG.APR.2026",
-    kind === "expired" ? "EXP.FEB.2024" : "EXP.MAR.2029"
+    `${medicine.generic.toUpperCase()} TABLETS IP`,
+    `${strength} ${unit}`,
+    manufacturing,
+    expiry
   ];
   const sizes = lines.map((line) => {
-    context.font = "bold 200px sans-serif";
-    return Math.min(200, 200 * canvas.width * 0.9 / context.measureText(line).width);
+    context.font = "bold 200px Arial, sans-serif";
+    return Math.min(200, 200 * (canvas.width - 100) / context.measureText(line).width);
   });
   let stackHeight = sizes.reduce((total, size) => total + size * 1.15, 0);
-  if (stackHeight > 700) {
-    const scale = 700 / stackHeight;
+  if (stackHeight > canvas.height - 40) {
+    const scale = (canvas.height - 40) / stackHeight;
     for (let index = 0; index < sizes.length; index += 1) {
       sizes[index] *= scale;
     }
@@ -47,7 +86,7 @@ export function generateSampleStrip(kind) {
   context.textBaseline = "alphabetic";
   let top = (canvas.height - stackHeight) / 2;
   for (let index = 0; index < lines.length; index += 1) {
-    context.font = `bold ${sizes[index]}px sans-serif`;
+    context.font = `bold ${sizes[index]}px Arial, sans-serif`;
     context.fillText(lines[index], canvas.width / 2, top + sizes[index]);
     top += sizes[index] * 1.15;
   }
@@ -195,10 +234,19 @@ function testFloorHeuristic() {
 }
 
 async function testValidStrip(data) {
-  const text = "PARACETAMOL TABLETS IP 500 mg MFG.APR.2026 EXP.MAR.2029";
-  const result = judgeStrip([ocrFrame(text), ocrFrame(text), ocrFrame(text)], data.medicines, new Date());
-  assert(result.status === "strip_result" && result.expiry === "2029-03",
-    "Valid Paracetamol strip did not return 2029-03.");
+  for (const medicine of data.medicines) {
+    const firstStrength = medicine.strengths[0];
+    const value = typeof firstStrength === "number" ? firstStrength : firstStrength.value;
+    const unit = typeof firstStrength === "number" ? medicine.unit : firstStrength.unit;
+    const text = `${medicine.generic.toUpperCase()} ${value} ${unit} MFG.APR.2026 EXP.MAR.2029`;
+    const result = judgeStrip(
+      [ocrFrame(text), ocrFrame(text), ocrFrame(text)],
+      data.medicines,
+      new Date()
+    );
+    assert(result.status === "strip_result" && result.expiry === "2029-03",
+      `Valid ${medicine.generic} strip with manufacturing/expiry years was rejected.`);
+  }
 }
 
 async function testExpiredStrip(data) {

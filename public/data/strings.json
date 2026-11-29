@@ -52,6 +52,8 @@
       "stopped": "Stopped.",
       "repeat_none": "Nothing to repeat.",
       "lang_set": "Language set to {language}.",
+      "mic_blocked": "Microphone blocked here. Open in Chrome, type a request, or use the buttons.",
+      "speech_unsupported": "Speech recognition is unavailable here. Type a request or use the buttons.",
       "cam_error": "Camera not available. Cannot confirm.",
       "ocr_unavailable": "Reading is not available right now. Cannot confirm.",
       "ui_language": "Language",
@@ -71,7 +73,13 @@
       "ui_sample_strip": "Generate sample strip",
       "ui_sample_expired": "Generate expired sample strip",
       "ui_self_test": "Run self-test",
-      "ui_wispr_key": "Wispr key"
+      "ui_wispr_key": "Wispr key",
+      "ui_confirm": "Confirm",
+      "ui_did_i_check": "Did I check?",
+      "ui_mode_floor": "Floor",
+      "ui_mode_strip": "Strip",
+      "ui_wispr_note": "Wispr key not set, using Chrome speech",
+      "ui_prototype_note": "Prototype, not a medical device."
     },
     "months": [
       "January",
@@ -152,6 +160,8 @@
       "stopped": "रोक दिया।",
       "repeat_none": "दोहराने के लिए कुछ नहीं है।",
       "lang_set": "भाषा {language} पर सेट है।",
+      "mic_blocked": "यहाँ माइक्रोफ़ोन उपलब्ध नहीं है। Chrome में खोलें, संदेश लिखें या बटन इस्तेमाल करें।",
+      "speech_unsupported": "यहाँ आवाज़ पहचान उपलब्ध नहीं है। संदेश लिखें या बटन इस्तेमाल करें।",
       "cam_error": "कैमरा उपलब्ध नहीं है। पुष्टि नहीं कर सकता।",
       "ocr_unavailable": "अभी पढ़ना उपलब्ध नहीं है। पुष्टि नहीं कर सकता।",
       "ui_language": "भाषा",
@@ -171,7 +181,13 @@
       "ui_sample_strip": "नमूना पट्टी बनाएँ",
       "ui_sample_expired": "समाप्त नमूना पट्टी बनाएँ",
       "ui_self_test": "स्व-जाँच चलाएँ",
-      "ui_wispr_key": "Wispr कुंजी"
+      "ui_wispr_key": "Wispr कुंजी",
+      "ui_confirm": "पुष्टि करें",
+      "ui_did_i_check": "क्या मैंने जाँच की?",
+      "ui_mode_floor": "फर्श",
+      "ui_mode_strip": "दवा की पट्टी",
+      "ui_wispr_note": "Wispr कुंजी सेट नहीं है, Chrome speech का उपयोग हो रहा है",
+      "ui_prototype_note": "प्रोटोटाइप, चिकित्सा उपकरण नहीं है।"
     },
     "months": [
       "जनवरी",
@@ -252,6 +268,8 @@
       "stopped": "நிறுத்தப்பட்டது.",
       "repeat_none": "மீண்டும் சொல்ல எதுவும் இல்லை.",
       "lang_set": "மொழி {language} ஆக அமைக்கப்பட்டது.",
+      "mic_blocked": "இங்கு ஒலிவாங்கி கிடைக்கவில்லை. Chrome-இல் திறக்கவும், செய்தியைத் தட்டச்சு செய்யவும் அல்லது பொத்தான்களைப் பயன்படுத்தவும்.",
+      "speech_unsupported": "இங்கு பேச்சு அடையாளம் காண முடியவில்லை. செய்தியைத் தட்டச்சு செய்யவும் அல்லது பொத்தான்களைப் பயன்படுத்தவும்.",
       "cam_error": "கேமரா கிடைக்கவில்லை. உறுதிப்படுத்த முடியவில்லை.",
       "ocr_unavailable": "இப்போது வாசிக்க முடியவில்லை. உறுதிப்படுத்த முடியவில்லை.",
       "ui_language": "மொழி",
@@ -271,7 +289,13 @@
       "ui_sample_strip": "மாதிரி பட்டையை உருவாக்கு",
       "ui_sample_expired": "காலாவதியான மாதிரி பட்டையை உருவாக்கு",
       "ui_self_test": "சுய சோதனையை இயக்கு",
-      "ui_wispr_key": "Wispr திறவுகோல்"
+      "ui_wispr_key": "Wispr திறவுகோல்",
+      "ui_confirm": "உறுதிப்படுத்து",
+      "ui_did_i_check": "நான் சரிபார்த்தேனா?",
+      "ui_mode_floor": "தரை",
+      "ui_mode_strip": "மருந்துப் பட்டை",
+      "ui_wispr_note": "Wispr திறவுகோல் அமைக்கப்படவில்லை; Chrome பேச்சு பயன்படுத்தப்படுகிறது",
+      "ui_prototype_note": "முன்மாதிரி; மருத்துவ சாதனம் அல்ல."
     },
     "months": [
       "ஜனவரி",

@@ -17,7 +17,7 @@ import { CONFIG } from "./config.js";
 import { closeCamera, captureFrames, frameFromFile, openCamera, torchSupported, setTorch } from "./camera.js";
 import { evaluateFrames } from "./gates.js";
 import { initOcr, readFrame, judgeStrip } from "./ocr.js";
-import { generateSampleStrip, runSelfTests } from "./selftest.js";
+import { generateSampleStrip, runSelfTests, setSampleMedicines } from "./selftest.js";
 import { appendCheck, formatChecksSummary, getChecksForDate, todayKey } from "./log.js";
 
 const status = document.getElementById("status");
@@ -44,11 +44,15 @@ let pendingCheck = null;
 let confirmTimeout;
 let confirmRecognition;
 let confirmWindowOpen = false;
+let confirmRecognitionPaused = false;
 let confirmRecognitionDisabled = false;
+let sampleCatalogReady = false;
 const gatesHeading = document.querySelector("#gates h2");
 const modeSelector = document.getElementById("mode");
 const imageFile = document.getElementById("image-file");
 const sampleButtons = document.querySelectorAll("#testpanel button");
+sampleButtons[0].disabled = true;
+sampleButtons[1].disabled = true;
 
 const localizedLabels = [
   ["label[for='lang']", "ui_language"],
@@ -60,12 +64,15 @@ const localizedLabels = [
   ["#btn-floor", "ui_floor"],
   ["#btn-strip", "ui_strip"],
   ["#btn-repeat", "ui_repeat"],
+  ["#btn-confirm", "ui_confirm"],
+  ["#btn-did-i-check", "ui_did_i_check"],
   ["#btn-stop", "ui_stop"],
   ["#gates h2", "ui_gates"],
   ["#testpanel h2", "ui_test_panel"],
   ["label[for='mode']", "ui_mode"],
   ["label[for='image-file']", "ui_image"],
-  ["label[for='wispr-key']", "ui_wispr_key"]
+  ["label[for='wispr-key']", "ui_wispr_key"],
+  ["footer", "ui_prototype_note"]
 ];
 
 const uncertainKeys = new Set([
@@ -88,7 +95,9 @@ const uncertainKeys = new Set([
   "error_mic",
   "cam_error",
   "ocr_unavailable",
-  "speech_fail"
+  "speech_fail",
+  "mic_blocked",
+  "speech_unsupported"
 ]);
 
 function showState(state) {
@@ -98,12 +107,16 @@ function showState(state) {
 }
 
 function applyLanguage() {
+  document.documentElement.lang = getLang();
   langSelector.value = getLang();
   for (const [selector, key] of localizedLabels) {
     const element = document.querySelector(selector);
     if (element) element.textContent = t(key);
   }
   document.getElementById("wake").setAttribute("aria-label", `${t("ui_wake")} NetraSatya`);
+  modeSelector.querySelector('option[value="floor"]').textContent = t("ui_mode_floor");
+  modeSelector.querySelector('option[value="strip"]').textContent = t("ui_mode_strip");
+  wisprNote.textContent = t("ui_wispr_note");
   sampleButtons[0].textContent = t("ui_sample_strip");
   sampleButtons[1].textContent = t("ui_sample_expired");
   sampleButtons[2].textContent = t("ui_self_test");
@@ -131,6 +144,26 @@ function setNotice(key, vars = {}, onEnd = null) {
   speak(text, getLang(), onEnd);
 }
 
+function changeLanguage(language) {
+  const previousState = getState();
+  const restartListening = previousState === STATES.LISTENING;
+  const restartConfirm = previousState === STATES.CONFIRM && confirmWindowOpen;
+  if (restartListening) stopListening();
+  setLang(language);
+  applyLanguage();
+
+  if (restartConfirm) {
+    confirmRecognitionPaused = true;
+    stopConfirmRecognition();
+    setNotice("lang_changed", {}, () => {
+      confirmRecognitionPaused = false;
+      startConfirmRecognition();
+    });
+  } else {
+    setNotice("lang_changed", {}, restartListening ? () => wake() : null);
+  }
+}
+
 function setSpokenNotice(text, onEnd = null, cue = null) {
   notice.textContent = text;
   if (cue) {
@@ -155,6 +188,7 @@ function closeConfirmWindow() {
   window.clearTimeout(confirmTimeout);
   confirmTimeout = undefined;
   confirmWindowOpen = false;
+  confirmRecognitionPaused = false;
   stopConfirmRecognition();
 }
 
@@ -224,9 +258,8 @@ function startConfirmRecognition() {
       }
     };
     recognition.onerror = (event) => {
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-        confirmRecognitionDisabled = true;
-        notice.textContent = t("error_mic");
+      if (["not-allowed", "service-not-allowed", "network"].includes(event.error)) {
+        finishPendingCheck("mic_blocked");
       } else if (event.error !== "no-speech" && event.error !== "aborted") {
         confirmRecognitionDisabled = true;
         console.error(new Error(`Confirm speech recognition failed: ${event.error}`));
@@ -234,7 +267,7 @@ function startConfirmRecognition() {
     };
     recognition.onend = () => {
       if (confirmRecognition === recognition) confirmRecognition = undefined;
-      if (confirmWindowOpen && pendingCheck) startConfirmRecognition();
+      if (confirmWindowOpen && pendingCheck && !confirmRecognitionPaused) startConfirmRecognition();
     };
     recognition.start();
   } catch (error) {
@@ -369,6 +402,10 @@ async function loadStripData() {
       console.error(medicineData, strings);
       return null;
     }
+    setSampleMedicines(medicineData.medicines);
+    sampleCatalogReady = true;
+    sampleButtons[0].disabled = selftestRunning;
+    sampleButtons[1].disabled = selftestRunning;
     return { medicines: medicineData.medicines, strings };
   } catch (error) {
     console.error(error);
@@ -449,7 +486,7 @@ async function runStripRead(frames, gateResult, operation) {
     });
     const now = new Date();
     pendingCheck = {
-      generic: result.medicine.id,
+      generic: result.medicine.generic || result.medicine.id,
       spoken: result.medicine.spoken,
       spoken_hi: result.medicine.spoken_hi || "",
       spoken_ta: result.medicine.spoken_ta || "",
@@ -652,7 +689,10 @@ async function startSelfTest() {
   } finally {
     selftestRunning = false;
     controls.forEach((element, index) => {
-      element.disabled = priorDisabledStates[index];
+      const sampleButton = element === sampleButtons[0] || element === sampleButtons[1];
+      element.disabled = sampleButton
+        ? !sampleCatalogReady
+        : priorDisabledStates[index];
     });
     showState(getState());
   }
@@ -721,9 +761,7 @@ async function initialize() {
         initAudio();
         repeatLast();
       } else if (result.intent === "LANG_HI" || result.intent === "LANG_TA" || result.intent === "LANG_EN") {
-        setLang(result.lang);
-        applyLanguage();
-        setNotice("lang_changed");
+        changeLanguage(result.lang);
       } else if (result.intent === "HELP") {
         setNotice("help");
       } else if (result.intent === "DID_I_CHECK") {
@@ -736,10 +774,7 @@ async function initialize() {
     },
     onNotice(text, onEnd) {
       notice.textContent = text;
-      const spokenText = text === "Speech not supported in this browser. Use the typed box."
-        ? t("error_mic")
-        : text;
-      speakNotice(spokenText, onEnd);
+      speakNotice(text, onEnd);
     },
     onFocusButtons() {
       const floorButton = document.getElementById("btn-floor");
@@ -826,9 +861,7 @@ document.getElementById("btn-repeat").addEventListener("click", () => {
 
 langSelector.addEventListener("change", () => {
   initAudio();
-  setLang(langSelector.value);
-  applyLanguage();
-  setNotice("lang_changed");
+  changeLanguage(langSelector.value);
 });
 
 wisprKeyInput.addEventListener("input", () => {

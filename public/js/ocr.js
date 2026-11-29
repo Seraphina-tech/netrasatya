@@ -115,6 +115,33 @@ function strengthTokens(text, confidence) {
   return tokens;
 }
 
+function withoutDateNumbers(text) {
+  const blank = (match) => " ".repeat(match.length);
+  return text
+    .replace(
+      /\b(?:mfg|exp(?:iry)?(?:\s+date)?)(?:\s*[:.]?\s*)(?:0[1-9]|1[0-2]|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:[ ./:\\-]+)(?:20\d{2}|\d{2})\b/gi,
+      blank
+    )
+    .replace(/\b(?:0[1-9]|1[0-2])[ ./:\\-]+(?:20\d{2}|\d{2})\b/gi, blank)
+    .replace(/\b20[2-3]\d\b/g, blank);
+}
+
+function medicineNames(medicine) {
+  return [
+    ...(Array.isArray(medicine.names) ? medicine.names : []),
+    medicine.generic || "",
+    ...(Array.isArray(medicine.brands) ? medicine.brands : [])
+  ];
+}
+
+function allowedStrengths(medicine) {
+  return medicine.strengths.map((strength) => (
+    typeof strength === "number"
+      ? { value: strength, unit: medicine.unit }
+      : strength
+  ));
+}
+
 function expiryDate(text, confidence) {
   const label = /\bexp(?:iry)?(?:\s+date)?(?=$|[\s.:/-])/.exec(text);
   if (!label) return null;
@@ -151,14 +178,14 @@ function extractFrame(frame, table) {
   const normalized = normalizedText(frame);
   const nameText = normalized.text.replace(/[^a-z]/g, "");
   const medicines = table.filter((medicine) => (
-    medicine.names.some((name) => {
+    medicineNames(medicine).some((name) => {
       const alias = name.toLowerCase().replace(/[^a-z]/g, "");
       return alias && nameText.includes(alias);
     })
   ));
   if (medicines.length !== 1) return null;
 
-  const tokens = strengthTokens(normalized.text, normalized.confidence);
+  const tokens = strengthTokens(withoutDateNumbers(normalized.text), normalized.confidence);
   if (tokens.length === 0) return null;
   const firstToken = tokens[0];
   if (tokens.some((token) => token.value !== firstToken.value || token.unit !== firstToken.unit)) {
@@ -166,7 +193,7 @@ function extractFrame(frame, table) {
   }
 
   const medicine = medicines[0];
-  const allowed = medicine.strengths.filter((strength) => (
+  const allowed = allowedStrengths(medicine).filter((strength) => (
     strength.value === firstToken.value && strength.unit === firstToken.unit
   ));
   if (allowed.length !== 1) return null;
@@ -206,7 +233,7 @@ export function judgeStrip(frameResults, table, now) {
   const first = frames[0];
   const identical = first !== null && frames.every((frame) => (
     frame !== null
-      && frame.medicine.id === first.medicine.id
+      && (frame.medicine.generic || frame.medicine.id) === (first.medicine.generic || first.medicine.id)
       && frame.value === first.value
       && frame.unit === first.unit
       && frame.expiry === first.expiry

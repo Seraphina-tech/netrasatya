@@ -2,64 +2,172 @@
   "version": 1,
   "medicines": [
     {
+      "generic": "paracetamol",
+      "brands": ["crocin", "dolo", "calpol"],
+      "strengths": [500, 650],
+      "unit": "mg",
       "id": "paracetamol",
       "display": "Paracetamol",
       "spoken": "Paracetamol",
       "spoken_hi": "पैरासिटामोल",
       "spoken_ta": "பாராசிட்டமால்",
-      "names": ["paracetamol"],
-      "strengths": [
-        { "value": 500, "unit": "mg" },
-        { "value": 650, "unit": "mg" }
-      ],
+      "names": ["paracetamol", "crocin", "dolo", "calpol"],
       "status": "sample, needs pharmacist review"
     },
     {
+      "generic": "azithromycin",
+      "brands": ["azithral", "azee"],
+      "strengths": [250, 500],
+      "unit": "mg",
+      "id": "azithromycin",
+      "display": "Azithromycin",
+      "spoken": "Azithromycin",
+      "spoken_hi": "एज़िथ्रोमाइसिन",
+      "spoken_ta": "அசித்ரோமைசின்",
+      "names": ["azithromycin", "azithral", "azee"],
+      "status": "sample, needs pharmacist review"
+    },
+    {
+      "generic": "amoxicillin",
+      "brands": ["mox", "augmentin", "novamox"],
+      "strengths": [250, 500],
+      "unit": "mg",
+      "id": "amoxicillin",
+      "display": "Amoxicillin",
+      "spoken": "Amoxicillin",
+      "spoken_hi": "एमोक्सिसिलिन",
+      "spoken_ta": "அமோக்ஸிசிலின்",
+      "names": ["amoxicillin", "mox", "augmentin", "novamox"],
+      "status": "sample, needs pharmacist review"
+    },
+    {
+      "generic": "cetirizine",
+      "brands": ["cetzine", "okacet", "zyrtec"],
+      "strengths": [5, 10],
+      "unit": "mg",
+      "id": "cetirizine",
+      "display": "Cetirizine",
+      "spoken": "Cetirizine",
+      "spoken_hi": "सेटिरिज़िन",
+      "spoken_ta": "செட்டிரிசைன்",
+      "names": ["cetirizine", "cetzine", "okacet", "zyrtec"],
+      "status": "sample, needs pharmacist review"
+    },
+    {
+      "generic": "pantoprazole",
+      "brands": ["pan", "pantocid", "pan-d"],
+      "strengths": [20, 40],
+      "unit": "mg",
       "id": "pantoprazole",
       "display": "Pantoprazole",
       "spoken": "Pantoprazole",
       "spoken_hi": "पैंटोप्राज़ोल",
       "spoken_ta": "பான்டோபிரசோல்",
-      "names": ["pantoprazole"],
-      "strengths": [
-        { "value": 40, "unit": "mg" }
-      ],
+      "names": ["pantoprazole", "pan", "pantocid", "pan-d"],
       "status": "sample, needs pharmacist review"
     },
     {
+      "generic": "ibuprofen",
+      "brands": ["brufen", "combiflam"],
+      "strengths": [200, 400],
+      "unit": "mg",
+      "id": "ibuprofen",
+      "display": "Ibuprofen",
+      "spoken": "Ibuprofen",
+      "spoken_hi": "इबुप्रोफेन",
+      "spoken_ta": "இபுபுரோஃபென்",
+      "names": ["ibuprofen", "brufen", "combiflam"],
+      "status": "sample, needs pharmacist review"
+    },
+    {
+      "generic": "metformin",
+      "brands": ["glycomet", "glucophage"],
+      "strengths": [500, 850, 1000],
+      "unit": "mg",
+      "id": "metformin",
+      "display": "Metformin",
+      "spoken": "Metformin",
+      "spoken_hi": "मेटफॉर्मिन",
+      "spoken_ta": "மெட்ஃபார்மின்",
+      "names": ["metformin", "glycomet", "glucophage"],
+      "status": "sample, needs pharmacist review"
+    },
+    {
+      "generic": "atorvastatin",
+      "brands": ["lipitor", "atorva", "tonact"],
+      "strengths": [10, 20, 40],
+      "unit": "mg",
+      "id": "atorvastatin",
+      "display": "Atorvastatin",
+      "spoken": "Atorvastatin",
+      "spoken_hi": "एटोरवास्टेटिन",
+      "spoken_ta": "அடோர்வாஸ்டாடின்",
+      "names": ["atorvastatin", "lipitor", "atorva", "tonact"],
+      "status": "sample, needs pharmacist review"
+    },
+    {
+      "generic": "amlodipine",
+      "brands": ["amlong", "stamlo"],
+      "strengths": [5, 10],
+      "unit": "mg",
+      "id": "amlodipine",
+      "display": "Amlodipine",
+      "spoken": "Amlodipine",
+      "spoken_hi": "एम्लोडिपिन",
+      "spoken_ta": "அம்லோடைபைன்",
+      "names": ["amlodipine", "amlong", "stamlo"],
+      "status": "sample, needs pharmacist review"
+    },
+    {
+      "generic": "aspirin",
+      "brands": ["ecosprin", "disprin"],
+      "strengths": [75, 150, 325],
+      "unit": "mg",
+      "id": "aspirin",
+      "display": "Aspirin",
+      "spoken": "Aspirin",
+      "spoken_hi": "एस्पिरिन",
+      "spoken_ta": "ஆஸ்பிரின்",
+      "names": ["aspirin", "ecosprin", "disprin"],
+      "status": "sample, needs pharmacist review"
+    },
+    {
+      "generic": "tranexamic-acid",
+      "brands": [],
+      "strengths": [500],
+      "unit": "mg",
       "id": "tranexamic-acid",
       "display": "Tranexamic acid",
       "spoken": "Tranexamic acid",
       "spoken_hi": "ट्रानेक्सामिक एसिड",
       "spoken_ta": "டிரானெக்சாமிக் அமிலம்",
       "names": ["tranexamic"],
-      "strengths": [
-        { "value": 500, "unit": "mg" }
-      ],
       "status": "sample, needs pharmacist review"
     },
     {
+      "generic": "mefenamic-acid",
+      "brands": [],
+      "strengths": [500],
+      "unit": "mg",
       "id": "mefenamic-acid",
       "display": "Mefenamic acid",
       "spoken": "Mefenamic acid",
       "spoken_hi": "मेफेनैमिक एसिड",
       "spoken_ta": "மெஃபெனாமிக் அமிலம்",
       "names": ["mefenamic"],
-      "strengths": [
-        { "value": 500, "unit": "mg" }
-      ],
       "status": "sample, needs pharmacist review"
     },
     {
+      "generic": "gabapentin",
+      "brands": [],
+      "strengths": [100],
+      "unit": "mg",
       "id": "gabapentin",
       "display": "Gabapentin",
       "spoken": "Gabapentin",
       "spoken_hi": "गैबापेंटिन",
       "spoken_ta": "காபபென்டின்",
       "names": ["gabapentin"],
-      "strengths": [
-        { "value": 100, "unit": "mg" }
-      ],
       "status": "sample, needs pharmacist review"
     }
   ]
