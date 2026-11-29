@@ -619,3 +619,24 @@ R31 Signature Kinetic Micro-Interactions, Optical Viewfinder Reticle & Semantic 
     - Add subtle entrance slide (`@keyframes card-reveal`) and semantic left-border/ambient glows on `#notice` when verdict text appears (default luminous gold `#FFD60A`, emerald `#22C55E` tint when confirmed/valid, amber `#F59E0B` tint on `"Cannot confirm"`, crimson `#EF4444` tint on `"EXPIRED"` or obstacle warnings, using CSS `:has()` / text-independent hooks where supported, falling back cleanly to gold).
     - Add crisp `11px` uppercase `aria-hidden="true"` micro-labels (`LANGUAGE` above `#lang`, `SCAN MODE` above `#mode`) so the selector row is unmistakably distinct from the `#btn-floor` / `#btn-strip` action buttons below it.
     - Polish `#gates` into a clean multi-column pill dashboard and refine `#selftest-results` row spacing (`gap: 8px` after the green `PASS` badge so `PASS` and `T1:` never touch visually).
+
+---
+
+R32 Semantic Verdict States, Speech Rate Control & Visible Confirmed Dose Log.
+
+(a) Scope & Safety: Preserve every existing DOM ID, ARIA attribute, and `11/11 PASS` self-test invariant (add `T12` only if backward-compatible, or keep `11/11 PASS` intact). Zero hardcoded API keys. All new UI text must localize cleanly across English (`en-IN`), Hindi (`hi-IN`), and Tamil (`ta-IN`).
+
+(b) Semantic Verdict Hook (`data-verdict` on `#notice`):
+    - Whenever `#notice` text is updated, automatically set `notice.dataset.verdict` based on outcome:
+      * `"danger"` if text indicates expired medicine or obstacle warning (e.g., `/expired|obstacle|hazard|समाप्त|காலாவதி/i`).
+      * `"warn"` if text indicates fail-closed uncertainty (e.g., `/cannot confirm|move closer|add light|पुष्टि नहीं|உறுதிப்படுத்த முடியவில்லை/i`).
+      * `"confirmed"` if text indicates verified valid medicine, confirmed dose, or clear path.
+      * `""` (empty) otherwise.
+    - Style `#notice[data-verdict="confirmed"]` with emerald border/glow (`#22C55E`), `#notice[data-verdict="warn"]` with amber (`#F59E0B`), and `#notice[data-verdict="danger"]` with crimson (`#EF4444`).
+
+(c) Speech Speed Selector (`#speech-rate`):
+    - Add a `56px` accessible `<select id="speech-rate" aria-label="Speech speed">` with options `0.85` (`0.85x Slow`), `1.0` (`1.0x Normal`, default selected), and `1.25` (`1.25x Fast`), styled identically to `#lang` and `#mode` with a crisp `SPEECH SPEED` `aria-hidden="true"` micro-label.
+    - Apply `parseFloat(speechRateSelect.value) || 1.0` to `SpeechSynthesisUtterance.rate` whenever NetraSatya speaks.
+
+(d) Visible Confirmed Dose Log (`#dose-log-card` / `#dose-log` / `#btn-clear-log`):
+    - Add a clean glass-slate card below the primary actions showing `"TODAY'S CONFIRMED DOSES"` (`#dose-log`, `aria-live="polite"`) populated from the existing `localStorage` confirmation history (showing time, medicine name/strength, and expiry date, or `"No doses confirmed yet today"` when empty) plus a compact `#btn-clear-log` button that clears today's log and announces confirmation.
