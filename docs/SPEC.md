@@ -491,3 +491,29 @@ R25 Confirm window, localStorage daily log, and "did I check" query rules (Promp
       * en: `"Checked today: "`
       * hi: `"आज जाँचा गया: "`
       * ta: `"இன்று சரிபார்த்தது: "`
+
+---
+
+R26 Automated self-test runner (T1-T11) and high-contrast accessible UI polish rules (Prompt 8). These win over earlier lines where they conflict.
+
+(a) Scope: Prompt 8 implements the automated in-browser self-test suite (T1 through T11) in public/js/selftest.js, wires #btn-selftest and #selftest-results (or #notice/#testpanel output) in public/js/main.js and public/index.html, and polishes public/styles.css for high-contrast, large-target, mobile-first accessibility without breaking any existing DOM IDs or Prompt 1-7 features. Out of scope: final README/repo submission audit (Prompt 9).
+
+(b) Self-test suite T1 through T11 (`public/js/selftest.js`):
+    - Clicking `#btn-selftest` runs 11 deterministic automated tests sequentially (restoring prior `localStorage['netrasatya.checks.v1']` and active language when finished so user data is never lost), renders a clear per-test PASS/FAIL summary table/list in the test panel (`#selftest-results`), and speaks the total pass count (e.g., `"Self-test complete: 11 of 11 passed."` with `'pass'` earcon if 11/11 pass, or `'uncertain'` earcon if any fail).
+    - Required 11 test cases (`T1`–`T11`):
+      * `T1`: State machine transitions (`IDLE` -> `LISTENING` -> `CAPTURING` -> `OCR` -> `CONFIRM` -> `IDLE`, and invalid transition rejection).
+      * `T2`: Intent parser (`parseIntent`) across English, Hindi, and Tamil phrases (`CHECK_STRIP`, `CHECK_FLOOR`, `CONFIRM`, `DID_I_CHECK`, `REPEAT`, `STOP`, `SET_LANG`).
+      * `T3`: Image quality gates (`evaluateGates`) rejecting dark, glaring, and blurry synthetic canvases, and passing a clean high-contrast synthetic canvas.
+      * `T4`: Floor obstacle heuristic (`checkFloor` / floor gate) distinguishing clear path vs. lower-center obstacle contrast.
+      * `T5`: Strip verdict (`judgeStrip`) valid medicine match (`Paracetamol 500 mg EXP.MAR.2029` -> `strip_result`, `expiry: '2029-03'`).
+      * `T6`: Strip verdict (`judgeStrip`) expired medicine detection (`Paracetamol 500 mg EXP.09/2025` -> `strip_expired`).
+      * `T7`: Strip verdict (`judgeStrip`) safety rejections: missing expiry (`strip_noexpiry`), unknown medicine (`strip_unknown`), multi-frame disagreement (`strip_disagree`), and low digit confidence (`strip_lowconf`).
+      * `T8`: OCR-unavailable fallback (`judgeStrip([null], ...)` -> `ocr_unavailable`).
+      * `T9`: Multilingual string parity & safety wording check across `en`, `hi`, and `ta` in `strings.json` (every `en` key exists in `hi` and `ta`; zero banned visual words like `see`, `look`, `screen`, `green`, `red`, `clear`, `safe` in spoken strings).
+      * `T10`: Confirm window & `localStorage` daily log round-trip (`appendCheck`, `getChecksForDate`, `formatChecksSummary` in `en`/`hi`/`ta`, corrupt JSON resilience, and cleanup/restore).
+      * `T11`: Output primitives safety (`initAudio`, `playEarcon`, `pulse`, `speak` `onEnd` callback execution even when `speechSynthesis` is mocked/absent, `stopSpeaking`, `repeatLast`).
+
+(c) High-contrast, large-target accessible UI (`public/styles.css` and `public/index.html`):
+    - High contrast (`#000000` or `#0B0F14` background, `#FFFFFF` primary text, `#FFD60A` / `#38BDF8` high-contrast focus/active accents, >= 7:1 contrast ratio).
+    - Touch targets: every interactive `<button>`, `<select>`, and `<input>` has `min-height: 52px`, clear spacing (`gap >= 10px`), large readable typography (`>= 18px` body, `>= 22px` primary buttons and status/notice readout), and bold `3px` `:focus-visible` outlines for TalkBack / switch / keyboard navigation.
+    - Keep all existing element IDs (`#wake`, `#status`, `#transcript`, `#notice`, `#gates`, `#mode`, `#lang`, `#btn-repeat`, `#btn-stop`, `#btn-confirm`, `#btn-did-i-check`, `#image-file`, `#btn-selftest`, `#testpanel`, `#wispr-key`, etc.) intact and functional on 360px–430px mobile viewports with zero horizontal overflow.
