@@ -1,0 +1,75 @@
+{
+  "en": {
+    "strings": {
+      "announce_floor": "Checking the floor.",
+      "announce_strip": "Reading the strip.",
+      "floor_edge": "Possible edge or step ahead. Probe with cane.",
+      "floor_unsure": "Cannot confirm. Probe with cane.",
+      "strip_result": "{name}, {value} {unit}, expires {month} {year}.",
+      "strip_unknown": "Not recognised. Cannot confirm.",
+      "strip_disagree": "Frames disagree. Cannot confirm.",
+      "strip_lowconf": "Not clear enough. Cannot confirm.",
+      "strip_noexpiry": "Expiry not found. Cannot confirm.",
+      "strip_expired": "Expired. Check with a pharmacist.",
+      "gate_covered": "Camera covered. Take the phone out.",
+      "gate_dark_floor": "Too dark. Torch on, ask again.",
+      "gate_dark_strip": "Too dark. Move to better light.",
+      "gate_blur": "Hold steady.",
+      "gate_glare": "Glare detected. Tilt the strip left.",
+      "gate_far": "Bring closer.",
+      "speech_fail": "I did not catch that. Say check floor or read strip.",
+      "perm_denied": "Permission needed. Allow it in browser settings.",
+      "no_torch": "Move to better light.",
+      "ask_which": "Floor or strip?",
+      "help": "I can check the floor or read a medicine strip.",
+      "confirm_prompt": "Say confirm to log it.",
+      "confirm_type": "Type confirm to log it.",
+      "confirm_logged": "Logged.",
+      "confirm_none": "Nothing to confirm.",
+      "did_yes": "You checked {name} at {time}.",
+      "did_none": "Nothing logged today.",
+      "stopped": "Stopped.",
+      "repeat_none": "Nothing to repeat.",
+      "lang_set": "Language set to {language}.",
+      "cam_error": "Camera not available. Cannot confirm.",
+      "ocr_unavailable": "Reading is not available right now. Cannot confirm."
+    },
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "units": {
+      "mg": "milligrams",
+      "mcg": "micrograms",
+      "g": "grams",
+      "ml": "millilitres"
+    },
+    "languageNames": {
+      "en": "English",
+      "hi": "Hindi",
+      "ta": "Tamil"
+    }
+  },
+  "hi": {
+    "strings": {},
+    "months": [],
+    "units": {},
+    "languageNames": {}
+  },
+  "ta": {
+    "strings": {},
+    "months": [],
+    "units": {},
+    "languageNames": {}
+  }
+}
