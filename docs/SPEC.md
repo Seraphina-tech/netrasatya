@@ -599,3 +599,23 @@ R30 Flagship Visual Craft, Spatial Hierarchy & Mobile Ergonomics Polish (CSS + H
     - **Text Command Bar (`#text-cmd` / `#btn-send`):** Sleek integrated pill composer (`min-height: 54px`) with clear focus ring so sighted judges or low-vision users can type commands effortlessly.
     - **Primary Action & Language Grid:** Clean 2-column grid (`gap: 12px`) with uniform `56px` height, `16px` bold typography, crisp inline SVG icons, distinct semantic styling for **Confirm** (emerald accent border/tint) and **Stop** (crimson safety button), and cleanly styled **Mode** + **Language (`EN / हिं / தமி`)** selectors with custom chevron arrows.
     - **Optical Gates Strip (`#gates`) & Verification Lab (`#testpanel`):** Horizontal pill telemetry strip for `Light`, `Blur`, `Glare`, and `OCR`, followed by a collapsible/clean diagnostic card for **Sample valid**, **Sample expired**, **Upload strip**, and **Run self-test** with high-contrast green `PASS` / red `FAIL` badges.
+
+---
+
+R31 Signature Kinetic Micro-Interactions, Optical Viewfinder Reticle & Semantic Verdict Polish (CSS + HTML only; zero JS/JSON changes).
+
+(a) Scope & Safety: Edit ONLY `public/styles.css`, `public/index.html`, and `PROGRESS.md`. Do NOT modify any `.js` or `.json` files. Preserve every DOM ID, ARIA attribute, and functional behavior (`11/11 PASS` self-test). Mark all decorative SVGs, ripples, scanlines, corner brackets, and micro-labels `aria-hidden="true"` so TalkBack remains completely uncluttered. Disable all non-essential animations inside `@media (prefers-reduced-motion: reduce)`.
+
+(b) Brand Header Trust Tag:
+    - Below the subtitle in the top brand header, add a subtle high-contrast pill tag (`"FAIL-CLOSED • OFFLINE READY"`, `10px` uppercase tracking, cyan/gold border tint).
+
+(c) Ambient Sonar Ripple & Tactile Spring Physics (`#wake`):
+    - Add a subtle `3.5s` ambient gold breathing aura (`@keyframes wake-breathe`) in `IDLE` state, tactile spring press compression (`transform: scale(0.975)` with `cubic-bezier(0.34, 1.56, 0.64, 1)`), and expanding dual concentric sonar rings (`@keyframes sonar-ripple`) around `#wake` when active/listening.
+
+(d) Optical Scanner Viewfinder Reticle & Laser Sweep:
+    - Style the camera/preview stage (and sample canvas container when visible) with 4 illuminated corner viewfinder brackets (`[  ]`) and an animated translucent cyan laser scanline (`@keyframes laser-sweep`) that glides smoothly top-to-bottom while gating/scanning, snapping to emerald/amber/crimson border states.
+
+(e) Semantic Verdict Tints & Micro-Labels:
+    - Add subtle entrance slide (`@keyframes card-reveal`) and semantic left-border/ambient glows on `#notice` when verdict text appears (default luminous gold `#FFD60A`, emerald `#22C55E` tint when confirmed/valid, amber `#F59E0B` tint on `"Cannot confirm"`, crimson `#EF4444` tint on `"EXPIRED"` or obstacle warnings, using CSS `:has()` / text-independent hooks where supported, falling back cleanly to gold).
+    - Add crisp `11px` uppercase `aria-hidden="true"` micro-labels (`LANGUAGE` above `#lang`, `SCAN MODE` above `#mode`) so the selector row is unmistakably distinct from the `#btn-floor` / `#btn-strip` action buttons below it.
+    - Polish `#gates` into a clean multi-column pill dashboard and refine `#selftest-results` row spacing (`gap: 8px` after the green `PASS` badge so `PASS` and `T1:` never touch visually).
