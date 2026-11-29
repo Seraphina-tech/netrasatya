@@ -366,3 +366,70 @@ R23 Prompt 5 decisions (OCR and strip verdict). These amend sections 10 and 15 a
 (j) #gates panel in strip mode: the readings line as now; "Verdict: <status>"; for strip_result and strip_expired a line "Read: <display> <value> <unit>, expiry <YYYY-MM>"; a line "Lowest digit confidence: <n or none>"; a line "OCR text: <first 200 characters of frame 1, newlines shown as ' | '>". This is developer-facing text, not strings.json entries. The earlier wording "PASS (strip: gates only)" is retired.
 (k) CONFIG gains ocrReadTimeoutMs: 45000, with the comment (T): the longest a strip read may wait for OCR (including waiting for OCR to finish loading) before the result is ocr_unavailable. A result that arrives after the timeout is ignored.
 (l) medicines.json uses the schema of section 10 and has exactly these entries (R21a): id paracetamol, display Paracetamol, names ["paracetamol"], strengths 500 mg and 650 mg; id pantoprazole, display Pantoprazole, names ["pantoprazole"], strength 40 mg; id tranexamic-acid, display Tranexamic acid, names ["tranexamic"], strength 500 mg; id mefenamic-acid, display Mefenamic acid, names ["mefenamic"], strength 500 mg; id gabapentin, display Gabapentin, names ["gabapentin"], strength 100 mg. Every entry has "status": "sample, needs pharmacist review". No other medicine and no other alias.
+
+---
+
+R24 Speech, earcons, vibration, and Hindi/Tamil rules (Prompt 6). These win over earlier lines where they conflict.
+
+(a) Scope: Prompt 6 implements output.js (speech via window.speechSynthesis, Web Audio earcons, navigator.vibrate), multilingual strings in public/data/strings.json (en, hi, ta), localized medicine spoken names in public/data/medicines.json, and wiring in public/js/main.js. Out of scope: confirm window ("Say confirm to log it"), localStorage daily log (DID_I_CHECK), self-test runner (T1-T11), and high-contrast CSS polish (Prompt 8).
+
+(b) output.js exports and signatures:
+    - export function initAudio(): creates/resumes a lazy AudioContext on user gesture; never throws if AudioContext is blocked or unsupported.
+    - export function playEarcon(type): plays synthesized Web Audio API cues (zero external audio files):
+      * 'wake': short ascending two-tone chime (e.g., 520 Hz -> 780 Hz, ~160 ms total).
+      * 'pass': pleasant major third confirmation tone (e.g., 587 Hz -> 740 Hz, ~200 ms total).
+      * 'uncertain': soft low two-pulse warning tone (e.g., 330 Hz -> 277 Hz, ~240 ms total).
+      Never throws if AudioContext is unavailable or suspended.
+    - export function pulse(pattern): calls navigator.vibrate(pattern) when navigator.vibrate exists; never throws on desktop/unsupported browsers. Standard patterns: wake [40], pass [60, 40, 60], uncertain [120, 60, 120].
+    - export function speak(text, lang = 'en', onEnd = null): cancels any active speechSynthesis utterance (window.speechSynthesis.cancel()), creates a SpeechSynthesisUtterance(text), maps lang ('en' -> 'en-IN', 'hi' -> 'hi-IN', 'ta' -> 'ta-IN'), sets rate = 0.95, attaches onend/onerror handlers so onEnd() is always called once even if speechSynthesis is missing, muted, or fails, and calls window.speechSynthesis.speak(utterance). Also stores the last spoken { text, lang } in module state for repeatLast().
+    - export function stopSpeaking(): calls window.speechSynthesis.cancel() safely if available.
+    - export function repeatLast(): re-speaks the last spoken { text, lang } via speak(); if nothing has been spoken yet, speaks the localized idle/ready prompt in the current language.
+
+(c) Barge-in and mic-echo protection:
+    - Whenever wake() or user speech capture starts, call stopSpeaking() first so TTS never talks over the microphone.
+    - While speechSynthesis is speaking, microphone recognition must not auto-trigger from the app's own voice; if listening is needed after a prompt, start listening inside the speak(..., onEnd) callback.
+
+(d) Language switching (en / hi / ta):
+    - Supported UI/speech languages: 'en' (English), 'hi' (Hindi), 'ta' (Tamil).
+    - #lang selector in index.html switches active language immediately, updates button/status labels from strings.json[lang], and speaks a short confirmation in the chosen language (e.g., "English", "हिन्दी", "தமிழ்").
+    - Voice language commands ("speak Hindi", "Hindi", "हिन्दी", "speak Tamil", "Tamil", "தமிழ்", "speak English", "English") parsed by intents.js update #lang and trigger the same language switch.
+
+(e) strings.json structure (en, hi, ta):
+    - Top-level keys: "en", "hi", "ta". Every key present in "en" must exist in "hi" and "ta" with natural, clear, short blind-user phrasing (no visual words like "see", "look", "shown", "screen", "green", "red").
+    - Required keys per language:
+      * ready: "NetraSatya ready. Say check strip or check floor."
+      * listening: "Listening."
+      * cancelled: "Cancelled."
+      * nothing_heard: "I did not hear anything. Say wake or press Space twice."
+      * mode_strip: "Strip mode."
+      * mode_floor: "Floor mode."
+      * checking_strip: "Checking strip."
+      * checking_floor: "Checking floor."
+      * gate_dark: "Too dark. Move to brighter light."
+      * gate_glare: "Too much glare. Tilt the strip slightly."
+      * gate_blur: "Blurry. Hold steady."
+      * gate_framing: "Move the strip closer and keep it flat."
+      * floor_clear: "Floor looks clear ahead. Walk with care."
+      * floor_blocked: "Path may be blocked ahead. Pause and check with your cane."
+      * strip_result_tpl: "{name}, {strength}, expires {month} {year}."
+      * strip_expired: "Expired. Check with a pharmacist."
+      * strip_noexpiry: "{name}, {strength}. Expiry date not clear. Check with a pharmacist."
+      * strip_unknown: "Not recognised. Cannot confirm."
+      * strip_disagree: "Readings did not match. Hold steady and try again."
+      * strip_lowconf: "Not clear enough to confirm. Hold steady in good light."
+      * ocr_unavailable: "Reading is not available right now. Cannot confirm."
+      * error_camera: "Camera is not available."
+      * error_mic: "Microphone is not available."
+      * lang_changed: "English." (in hi: "हिन्दी।", in ta: "தமிழ்।")
+      * months: array of 12 localized month names ["January", ..., "December"] for formatting YYYY-MM expiry dates.
+
+(f) medicines.json localization:
+    - Each medicine entry keeps its existing English matching fields ("generic", "brands", "strengths", "unit", "spoken") and adds optional localized spoken names: "spoken_hi" and "spoken_ta" (e.g., for Paracetamol: "spoken": "Paracetamol", "spoken_hi": "पैरासिटामोल", "spoken_ta": "பாராசிட்டமால்"). If a localized key is missing, fall back to "spoken".
+    - Units spoken cleanly by language: "mg" -> "milligrams" (en), "मिलीग्राम" (hi), "மில்லிகிராம்" (ta).
+
+(g) Earcon + vibration + speech pairing in main.js:
+    - On wake: initAudio(); stopSpeaking(); playEarcon('wake'); pulse([40]); speak(strings[lang].listening, lang).
+    - On clear/valid result (floor_clear or strip_result): playEarcon('pass'); pulse([60, 40, 60]); speak(message, lang).
+    - On any warning, expired strip, blocked floor, gate failure, or unconfirmed result (floor_blocked, strip_expired, strip_noexpiry, strip_unknown, strip_disagree, strip_lowconf, ocr_unavailable, gate_*): playEarcon('uncertain'); pulse([120, 60, 120]); speak(message, lang).
+    - Repeat button (#btn-repeat) or "repeat" voice intent calls initAudio() and repeatLast().
+    - Stop button (#btn-stop) or "stop" voice intent calls stopSpeaking(), stops listening, resets to IDLE, and speaks strings[lang].cancelled.
