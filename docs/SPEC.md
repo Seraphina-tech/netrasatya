@@ -517,3 +517,36 @@ R26 Automated self-test runner (T1-T11) and high-contrast accessible UI polish r
     - High contrast (`#000000` or `#0B0F14` background, `#FFFFFF` primary text, `#FFD60A` / `#38BDF8` high-contrast focus/active accents, >= 7:1 contrast ratio).
     - Touch targets: every interactive `<button>`, `<select>`, and `<input>` has `min-height: 52px`, clear spacing (`gap >= 10px`), large readable typography (`>= 18px` body, `>= 22px` primary buttons and status/notice readout), and bold `3px` `:focus-visible` outlines for TalkBack / switch / keyboard navigation.
     - Keep all existing element IDs (`#wake`, `#status`, `#transcript`, `#notice`, `#gates`, `#mode`, `#lang`, `#btn-repeat`, `#btn-stop`, `#btn-confirm`, `#btn-did-i-check`, `#image-file`, `#btn-selftest`, `#testpanel`, `#wispr-key`, etc.) intact and functional on 360px–430px mobile viewports with zero horizontal overflow.
+
+---
+
+R27 Expanded 10-medicine catalog, rotating sample strip generator, OCR date-number exclusion, and full EN/HI/TA voice & UI synchronization. These win over earlier lines where they conflict.
+
+(a) 10-medicine catalog (`public/data/medicines.json`):
+    - Include at least 10 common Indian medicines with `generic`, `brands`, `strengths`, `unit`, `spoken`, `spoken_hi`, and `spoken_ta`:
+      1. `paracetamol` (brands: `["crocin", "dolo", "calpol"]`, strengths: `[500, 650]`, unit: `"mg"`, spoken: `"Paracetamol"`, spoken_hi: `"पैरासिटामोल"`, spoken_ta: `"பாராசிட்டமால்"`)
+      2. `azithromycin` (brands: `["azithral", "azee"]`, strengths: `[250, 500]`, unit: `"mg"`, spoken: `"Azithromycin"`, spoken_hi: `"एज़िथ्रोमाइसिन"`, spoken_ta: `"அசித்ரோமைசின்"`)
+      3. `amoxicillin` (brands: `["mox", "augmentin", "novamox"]`, strengths: `[250, 500]`, unit: `"mg"`, spoken: `"Amoxicillin"`, spoken_hi: `"एमोक्सिसिलिन"`, spoken_ta: `"அமோக்ஸிசிலின்"`)
+      4. `cetirizine` (brands: `["cetzine", "okacet", "zyrtec"]`, strengths: `[5, 10]`, unit: `"mg"`, spoken: `"Cetirizine"`, spoken_hi: `"सेटिरिज़िन"`, spoken_ta: `"செட்டிரிசைன்"`)
+      5. `pantoprazole` (brands: `["pan", "pantocid", "pan-d"]`, strengths: `[20, 40]`, unit: `"mg"`, spoken: `"Pantoprazole"`, spoken_hi: `"पैंटोप्राज़ोल"`, spoken_ta: `"பான்டோபிரசோல்"`)
+      6. `ibuprofen` (brands: `["brufen", "combiflam"]`, strengths: `[200, 400]`, unit: `"mg"`, spoken: `"Ibuprofen"`, spoken_hi: `"इबुप्रोफेन"`, spoken_ta: `"இபுபுரோஃபென்"`)
+      7. `metformin` (brands: `["glycomet", "glucophage"]`, strengths: `[500, 850, 1000]`, unit: `"mg"`, spoken: `"Metformin"`, spoken_hi: `"मेटफॉर्मिन"`, spoken_ta: `"மெட்ஃபார்மின்"`)
+      8. `atorvastatin` (brands: `["lipitor", "atorva", "tonact"]`, strengths: `[10, 20, 40]`, unit: `"mg"`, spoken: `"Atorvastatin"`, spoken_hi: `"एटोरवास्टेटिन"`, spoken_ta: `"அடோர்வாஸ்டாடின்"`)
+      9. `amlodipine` (brands: `["amlong", "stamlo"]`, strengths: `[5, 10]`, unit: `"mg"`, spoken: `"Amlodipine"`, spoken_hi: `"एम्लोडिपिन"`, spoken_ta: `"அம்லோடிபைன்"`)
+      10. `aspirin` (brands: `["ecosprin", "disprin"]`, strengths: `[75, 150, 325]`, unit: `"mg"`, spoken: `"Aspirin"`, spoken_hi: `"एस्पिरिन"`, spoken_ta: `"ஆஸ்பிரின்"`)
+
+(b) OCR dosage vs. date-number separation (`public/js/ocr.js`):
+    - When extracting dosage strengths in `judgeStrip`, strip/exclude `MFG` and `EXP` date tokens (e.g., `MFG.APR.2026`, `EXP.MAR.2029`, `EXP.09/2025`, `02/28`, 4-digit years `2020`-`2039`) BEFORE scanning for dosage numbers, so manufacturing/expiry years are never mistaken for extra dosage strengths (`strip_unknown`).
+    - Keep all 17 existing `judgeStrip` regression cases (A-Q) passing.
+
+(c) Rotating sample strip generator (`public/js/selftest.js` and `public/js/main.js`):
+    - `generateSampleStrip(kind = 'valid', index = null)` cycles across all 10 medicines in `medicines.json` on each click (when `index` is omitted, increment an internal rotation counter so every click draws the next medicine: Paracetamol, Azithromycin, Amoxicillin, Cetirizine, Pantoprazole, Ibuprofen, Metformin, Atorvastatin, Amlodipine, Aspirin).
+    - Valid samples render clean high-contrast text: `<MEDICINE UPPERCASE> TABLETS IP`, `<STRENGTH> <UNIT>`, `MFG.APR.2026`, `EXP.MAR.2029` (or another future expiry) so Tesseract OCR reads them reliably and announces the exact medicine, strength, and expiry in the active language (`en`, `hi`, or `ta`).
+    - Expired samples rotate across the 10 medicines as well, rendering `EXP.FEB.2024` so they trigger `strip_expired`.
+
+(d) Full EN/HI/TA UI & voice synchronization (`public/js/main.js`, `public/js/input.js`, `public/data/strings.json`, `public/index.html`):
+    - Switching `#lang` (`en`, `hi`, `ta`) or speaking a language command (`"Hindi"`, `"speak Hindi"`, `"हिन्दी"`, `"Tamil"`, `"speak Tamil"`, `"தமிழ்"`, `"English"`, `"speak English"`) immediately updates:
+      1. Every visible button label and heading (`#wake`, `#btn-repeat`, `#btn-stop`, `#btn-confirm`, `#btn-did-i-check`, `#btn-selftest`, sample buttons, mode selector labels) using `strings.json[lang]`.
+      2. `SpeechRecognition.lang` (`'en-IN'`, `'hi-IN'`, `'ta-IN'`) so voice recognition listens in the chosen language.
+      3. Speaks the localized language confirmation (`strings[lang].lang_changed`).
+    - If `SpeechRecognition` fires `not-allowed`, `service-not-allowed`, or `network` (such as inside an embedded IDE webview without mic access), speak and display a clear localized hint in `#notice` (e.g., `"Microphone blocked here. Open in Chrome or type/use buttons."`) and return cleanly to `IDLE` instead of failing silently.
