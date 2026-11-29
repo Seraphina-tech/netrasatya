@@ -40,6 +40,11 @@ select:focus-visible {
   width: 100%;
 }
 
+.highlight {
+  outline: 5px solid #b00020;
+  outline-offset: 3px;
+}
+
 .controls,
 .typed-controls {
   display: flex;

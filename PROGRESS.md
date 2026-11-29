@@ -1,8 +1,8 @@
-# PROGRESS
-Stage: 2 - skeleton, state machine, strings loader
-Done and working: Read docs/SPEC.md and PROGRESS.md. Created public/index.html, public/styles.css, public/data/strings.json, and public/js/config.js, public/js/state.js, public/js/output.js, public/js/main.js. Verified Docker startup and HTTP response; browser showed IDLE, typed Send and Enter worked, valid state changes updated #status, refused transitions warned and preserved state, strings loaded with English fallback/interpolation, and all four buttons logged clicks. Loaded resources were localhost-only.
-NOT TESTED: Keyboard tab/focus appearance and mobile viewport layout.
+ # PROGRESS
+Stage: 3 - voice input and intents
+Done and working: Added keyword-based intent parsing for English, Hindi, and Tamil; wired typed input, Chrome speech, double-Space wake, silence commits, failure handling, intent notices, and the floor/strip/repeat buttons. Added the notice region, Wispr fallback note, and focus highlight. PROGRESS.md was updated with the Prompt 3 next step.
+NOT TESTED: Real microphone speech and permission denial, and mobile viewport layout. Double-Space wake and silence handling were exercised with a mocked speech adapter.
 Assumptions I had to make (should be none): None.
 Known bugs: None.
-Exact next step: Prompt 3
-Suggested commit message: feat: skeleton, state machine, strings loader (prompt 2)
+Exact next step: Prompt 4
+Suggested commit message: feat: voice input, intents, silence timer (prompt 3)
