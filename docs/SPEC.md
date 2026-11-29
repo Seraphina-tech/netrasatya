@@ -584,3 +584,18 @@ R29 Final Repository Audit & Hackathon Submission Readiness (Prompt 9). These wi
     5. How to Run Locally & Verify (1-command static server + clicking **Run self-test** for `11/11 PASS`).
 
 (c) `REAL_VS_STANDIN.md`: Ensure every real component (Web Speech API `en-IN`/`hi-IN`/`ta-IN`, Tesseract.js OCR, deterministic `judgeStrip` & optical gates, Web Audio earcons, Vibration API, `localStorage` log, 10-medicine catalog, `T1–T11` self-test suite) vs. stand-in/client-only boundary (zero embedded API secrets, optional BYOK Wispr Flow field, browser-side Tesseract.js stand-in for server-side vision/Wispr pipeline) is documented honestly and concisely.
+
+---
+
+R30 Flagship Visual Craft, Spatial Hierarchy & Mobile Ergonomics Polish (CSS + HTML layout/decorative SVG only; zero JS/JSON changes).
+
+(a) Scope & Safety: Edit ONLY `public/styles.css`, `public/index.html`, and `PROGRESS.md`. Do NOT modify any `.js` or `.json` files. Preserve every DOM ID, ARIA attribute, and functional behavior (`11/11 PASS` self-test). Mark all decorative SVGs, halos, and dividers `aria-hidden="true"`.
+
+(b) Elevated Visual Hierarchy & Surface Depth:
+    - Obsidian canvas (`#06090F`) with layered glass-slate surfaces (`#0E1522` primary cards, `#151F30` interactive controls, subtle `1px solid rgba(148, 163, 184, 0.16)` top-lit borders, and soft ambient depth shadows).
+    - **Brand Header:** Glassmorphic top bar with `/logo.png` (`48px` rounded-square emblem with subtle gold/cyan ring), **NetraSatya** title, subtitle `"Medicine & Obstacle Voice Guard"`, and a glowing live `#status` pill badge (dot indicator + crisp uppercase state text).
+    - **Hero Voice Stage (`#wake`):** Tactile `88px` full-width pill/rounded-card hero button with radial spotlight sheen, centered inline SVG microphone + dual soundwave arcs (`aria-hidden="true"`), single-line `"Wake"` label (`1.55rem`, weight `800`), and a 5-bar kinetic equalizer that animates smoothly in `LISTENING`/`OCR` states (disabled under `prefers-reduced-motion: reduce`).
+    - **Multimodal Dialogue Stage (`#transcript` & `#notice`):** Distinct speech-bubble / card styling with crisp uppercase micro-headers (`"YOU SAID"` in electric cyan `#38BDF8`, `"NETRASATYA"` in warm gold `#FFD60A`), generous `18px–20px` high-contrast readable typography (`#F8FAFC`), and clean empty-state hints.
+    - **Text Command Bar (`#text-cmd` / `#btn-send`):** Sleek integrated pill composer (`min-height: 54px`) with clear focus ring so sighted judges or low-vision users can type commands effortlessly.
+    - **Primary Action & Language Grid:** Clean 2-column grid (`gap: 12px`) with uniform `56px` height, `16px` bold typography, crisp inline SVG icons, distinct semantic styling for **Confirm** (emerald accent border/tint) and **Stop** (crimson safety button), and cleanly styled **Mode** + **Language (`EN / हिं / தமி`)** selectors with custom chevron arrows.
+    - **Optical Gates Strip (`#gates`) & Verification Lab (`#testpanel`):** Horizontal pill telemetry strip for `Light`, `Blur`, `Glare`, and `OCR`, followed by a collapsible/clean diagnostic card for **Sample valid**, **Sample expired**, **Upload strip**, and **Run self-test** with high-contrast green `PASS` / red `FAIL` badges.
