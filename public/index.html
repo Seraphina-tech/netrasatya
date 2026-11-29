@@ -16,7 +16,7 @@
           <img class="brand-logo" src="/logo.png" alt="" aria-hidden="true">
           <div class="brand-copy">
             <h1>NetraSatya</h1>
-            <p>Voice in Motion</p>
+            <p>Medicine &amp; Obstacle Voice Guard</p>
           </div>
         </div>
         <div id="status" class="status-pill" aria-live="off"></div>
@@ -58,6 +58,21 @@
       </section>
 
       <div class="controls">
+        <div class="field">
+          <label for="lang">Language</label>
+          <select id="lang">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ta">தமிழ்</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="mode">Mode</label>
+          <select id="mode">
+            <option value="floor">Floor</option>
+            <option value="strip">Strip</option>
+          </select>
+        </div>
         <button id="btn-floor" type="button">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>
           <span>Floor</span>
@@ -90,23 +105,6 @@
 
       <section id="testpanel" aria-live="off">
         <h2>Test panel</h2>
-        <div class="selector-grid">
-          <div class="field">
-            <label for="lang">Language</label>
-            <select id="lang">
-              <option value="en">English</option>
-              <option value="hi">हिन्दी</option>
-              <option value="ta">தமிழ்</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="mode">Mode</label>
-            <select id="mode">
-              <option value="floor">Floor</option>
-              <option value="strip">Strip</option>
-            </select>
-          </div>
-        </div>
         <label for="image-file">Image</label>
         <input id="image-file" type="file" accept="image/*">
         <button type="button">Generate sample strip</button>
