@@ -3,7 +3,7 @@
   "medicines": [
     {
       "generic": "paracetamol",
-      "brands": ["crocin", "calpol"],
+      "brands": ["crocin", "dolo", "calpol"],
       "strengths": [500, 650],
       "unit": "mg",
       "id": "paracetamol",
@@ -11,12 +11,12 @@
       "spoken": "Paracetamol",
       "spoken_hi": "पैरासिटामोल",
       "spoken_ta": "பாராசிட்டமால்",
-      "names": ["paracetamol", "crocin", "calpol"],
+      "names": ["paracetamol", "crocin", "dolo", "calpol"],
       "status": "sample, needs pharmacist review"
     },
     {
       "generic": "azithromycin",
-      "brands": ["azithral"],
+      "brands": ["azithral", "azee"],
       "strengths": [250, 500],
       "unit": "mg",
       "id": "azithromycin",
@@ -24,12 +24,12 @@
       "spoken": "Azithromycin",
       "spoken_hi": "एज़िथ्रोमाइसिन",
       "spoken_ta": "அசித்ரோமைசின்",
-      "names": ["azithromycin", "azithral"],
+      "names": ["azithromycin", "azithral", "azee"],
       "status": "sample, needs pharmacist review"
     },
     {
       "generic": "amoxicillin",
-      "brands": ["augmentin", "novamox"],
+      "brands": ["mox", "augmentin", "novamox"],
       "strengths": [250, 500],
       "unit": "mg",
       "id": "amoxicillin",
@@ -37,7 +37,7 @@
       "spoken": "Amoxicillin",
       "spoken_hi": "एमोक्सिसिलिन",
       "spoken_ta": "அமோக்ஸிசிலின்",
-      "names": ["amoxicillin", "augmentin", "novamox"],
+      "names": ["amoxicillin", "mox", "augmentin", "novamox"],
       "status": "sample, needs pharmacist review"
     },
     {
@@ -55,7 +55,7 @@
     },
     {
       "generic": "pantoprazole",
-      "brands": ["pantocid"],
+      "brands": ["pan", "pantocid", "pan-d"],
       "strengths": [20, 40],
       "unit": "mg",
       "id": "pantoprazole",
@@ -63,7 +63,7 @@
       "spoken": "Pantoprazole",
       "spoken_hi": "पैंटोप्राज़ोल",
       "spoken_ta": "பான்டோபிரசோல்",
-      "names": ["pantoprazole", "pantocid"],
+      "names": ["pantoprazole", "pan", "pantocid", "pan-d"],
       "status": "sample, needs pharmacist review"
     },
     {
